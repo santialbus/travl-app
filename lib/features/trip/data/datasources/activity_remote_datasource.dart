@@ -125,21 +125,36 @@ class ActivityRemoteDataSource {
     String? bookingReference,
   }) async {
     try {
+      final activityRef = _firestore
+          .collection(FirebaseConstants.activitiesCollection)
+          .doc(activityId);
+      final activityDoc = await activityRef.get();
+
+      if (!activityDoc.exists) {
+        throw Exception('Activity not found');
+      }
+
+      final existing = ActivityModel.fromFirestore(activityDoc);
+      final latitude = existing.latitude;
+      final longitude = existing.longitude;
+
       String? mapsUrl;
-      if (locationName != null && locationName.isNotEmpty) {
+      if (latitude != null && longitude != null) {
+        mapsUrl =
+            'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude';
+      } else if (locationName != null && locationName.isNotEmpty) {
         mapsUrl =
             'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(locationName)}';
       }
 
-      await _firestore
-          .collection(FirebaseConstants.activitiesCollection)
-          .doc(activityId)
-          .update({
+      await activityRef.update({
         'title': title,
         'type': type.value,
         'description': description,
         'time': time != null ? Timestamp.fromDate(time) : null,
         'locationName': locationName,
+        'latitude': latitude,
+        'longitude': longitude,
         'mapsUrl': mapsUrl,
         'flightNumber': flightNumber,
         'trainNumber': trainNumber,

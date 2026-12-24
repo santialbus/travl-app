@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Supported app languages. 'system' follows the device locale,
@@ -28,13 +29,33 @@ class AppLanguageNotifier extends StateNotifier<AppLanguage> {
         orElse: () => AppLanguage.system,
       );
     }
+    _syncDateLocale(state);
   }
 
   Future<void> setLanguage(AppLanguage language) async {
     state = language;
+    _syncDateLocale(language);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, language.name);
   }
+}
+
+void syncAppDateLocale(String languageCode) {
+  Intl.defaultLocale = languageCode;
+}
+
+void _syncDateLocale(AppLanguage language) {
+  if (language != AppLanguage.system) {
+    syncAppDateLocale(language.name);
+    return;
+  }
+
+  final deviceLocale = PlatformDispatcher.instance.locale.languageCode;
+  final isSupported = AppLanguage.values
+      .where((lang) => lang != AppLanguage.system)
+      .any((lang) => lang.name == deviceLocale);
+
+  syncAppDateLocale(isSupported ? deviceLocale : 'en');
 }
 
 /// Resolves the effective language code ('en' or 'es') based on

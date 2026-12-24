@@ -29,35 +29,65 @@ class TripDashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tripAsync = ref.watch(tripStreamProvider(tripId));
+    final authAsync = ref.watch(authStateProvider);
 
     return tripAsync.when(
-      data: (trip) => _TripDashboardContent(trip: trip, isReadOnly: isReadOnly),
-      loading: () => Scaffold(
-        ///backgroundColor: AppColors.backgroundDark,
+      data: (trip) {
+        return authAsync.when(
+          data: (user) {
+            if (user == null || !trip.isMember(user.id)) {
+              return _TripAccessError(
+                message: context.tr('trip_access_denied'),
+              );
+            }
+
+            return _TripDashboardContent(trip: trip, isReadOnly: isReadOnly);
+          },
+          loading: () => const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          ),
+          error: (_, __) => _TripAccessError(
+            message: context.tr('failed_to_load_trip'),
+          ),
+        );
+      },
+      loading: () => const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       ),
-      error: (error, stack) => Scaffold(
-        //backgroundColor: AppColors.backgroundDark,
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.go('/home'),
-          ),
+      error: (error, stack) => _TripAccessError(
+        message: context.tr('failed_to_load_trip'),
+      ),
+    );
+  }
+}
+
+class _TripAccessError extends StatelessWidget {
+  final String message;
+
+  const _TripAccessError({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/home'),
         ),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 64, color: AppColors.error),
-              const SizedBox(height: 16),
-              Text(context.tr('failed_to_load_trip'), style: AppTextStyles.h4),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: () => context.go('/home'),
-                child: Text(context.tr('go_back')),
-              ),
-            ],
-          ),
+      ),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 64, color: AppColors.error),
+            const SizedBox(height: 16),
+            Text(message, style: AppTextStyles.h4, textAlign: TextAlign.center),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () => context.go('/home'),
+              child: Text(context.tr('go_back')),
+            ),
+          ],
         ),
       ),
     );
@@ -136,9 +166,8 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
   Widget build(BuildContext context) {
     final trip =
         ref.watch(tripStreamProvider(widget.trip.id)).value ?? widget.trip;
-    final isOngoing = trip.startDate.isBefore(DateTime.now()) &&
-        trip.endDate.isAfter(DateTime.now());
-    final isUpcoming = trip.startDate.isAfter(DateTime.now());
+    final isOngoing = AppDateUtils.isTripOngoing(trip.startDate, trip.endDate);
+    final isUpcoming = AppDateUtils.isTripUpcoming(trip.startDate);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -186,14 +215,15 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
                       ),
                       onPressed: () => _showMembersSheet(context, widget.trip),
                     ),
-                    IconButton(
-                      icon: Icon(
-                        Icons.ios_share_outlined,
-                        color: AppColors.textSecondary(context),
+                    if (ref.watch(canInviteMembersProvider(trip.id)))
+                      IconButton(
+                        icon: Icon(
+                          Icons.ios_share_outlined,
+                          color: AppColors.textSecondary(context),
+                        ),
+                        onPressed: () =>
+                            _showInviteSheet(context, widget.trip.inviteCode),
                       ),
-                      onPressed: () =>
-                          _showInviteSheet(context, widget.trip.inviteCode),
-                    ),
                   ],
                   const SizedBox(width: 4),
                 ],
@@ -531,20 +561,21 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
                         ),
                       )),
 
-                  const SizedBox(height: 16),
-
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        _showInviteSheet(context, tripData.inviteCode);
-                      },
-                      icon: const Icon(Icons.person_add_outlined),
-                      label: Text(context.tr('invite_someone')),
+                  if (ref.watch(canInviteMembersProvider(trip.id))) ...[
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          _showInviteSheet(context, tripData.inviteCode);
+                        },
+                        icon: const Icon(Icons.person_add_outlined),
+                        label: Text(context.tr('invite_someone')),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

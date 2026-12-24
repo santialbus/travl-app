@@ -94,8 +94,6 @@ class AuthController extends StateNotifier<AuthState> {
       final user = await _repository.signInWithEmailPassword(email, password);
       state = state.copyWith(isLoading: false, user: user);
     } catch (e) {
-      print('AUTH ERROR TYPE: ${e.runtimeType}');
-      print('AUTH ERROR VALUE: $e');
       state = state.copyWith(
         isLoading: false,
         error: _getErrorCode(e),
@@ -117,8 +115,6 @@ class AuthController extends StateNotifier<AuthState> {
       );
       state = state.copyWith(isLoading: false, user: user);
     } catch (e) {
-      print('AUTH ERROR TYPE: ${e.runtimeType}');
-      print('AUTH ERROR VALUE: $e');
       state = state.copyWith(
         isLoading: false,
         error: _getErrorCode(e),
