@@ -47,6 +47,43 @@ class AppDateUtils {
     return 'Day $dayNumber';
   }
 
+  /// Days after a trip ends before it is archived.
+  static const int archiveAfterDays = 5;
+
+  /// Classifies a trip as ongoing, upcoming, recent or archived.
+  ///
+  /// Mirrors the home list rules:
+  /// - ongoing: started before [now] and ends after [now]
+  /// - upcoming: starts after [now]
+  /// - recent: ended before [now] but after the archive threshold
+  /// - archived: ended before the archive threshold
+  ///
+  /// Boundary instants that match none of those predicates return
+  /// [TripScheduleStatus.unclassified].
+  static TripScheduleStatus classifyTrip({
+    required DateTime startDate,
+    required DateTime endDate,
+    DateTime? now,
+  }) {
+    final current = now ?? DateTime.now();
+    final archiveThreshold =
+        current.subtract(const Duration(days: archiveAfterDays));
+
+    if (startDate.isBefore(current) && endDate.isAfter(current)) {
+      return TripScheduleStatus.ongoing;
+    }
+    if (startDate.isAfter(current)) {
+      return TripScheduleStatus.upcoming;
+    }
+    if (endDate.isBefore(current) && endDate.isAfter(archiveThreshold)) {
+      return TripScheduleStatus.recent;
+    }
+    if (endDate.isBefore(archiveThreshold)) {
+      return TripScheduleStatus.archived;
+    }
+    return TripScheduleStatus.unclassified;
+  }
+
   /// Format date range as "Jan 15 - 20, 2024"
   static String formatDateRange(DateTime start, DateTime end) {
     if (start.year == end.year && start.month == end.month) {
@@ -58,3 +95,5 @@ class AppDateUtils {
     }
   }
 }
+
+enum TripScheduleStatus { ongoing, upcoming, recent, archived, unclassified }

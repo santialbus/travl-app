@@ -11,6 +11,7 @@ import '../../../../core/constants/route_constants.dart';
 import '../../../../core/widgets/offline_indicator.dart';
 import '../../../../core/widgets/pulsing_dot.dart';
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/utils/date_utils.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../trip/presentation/providers/trip_provider.dart';
 import '../../../trip/domain/entities/trip_entity.dart';
@@ -208,23 +209,29 @@ class _TripsListState extends State<_TripsList> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final archiveThreshold = now.subtract(const Duration(days: 5));
+
+    TripScheduleStatus statusOf(TripEntity trip) => AppDateUtils.classifyTrip(
+          startDate: trip.startDate,
+          endDate: trip.endDate,
+          now: now,
+        );
 
     final ongoing = _trips
-        .where((t) => t.startDate.isBefore(now) && t.endDate.isAfter(now))
+        .where((t) => statusOf(t) == TripScheduleStatus.ongoing)
         .toList();
 
-    final upcoming = _trips.where((t) => t.startDate.isAfter(now)).toList()
+    final upcoming = _trips
+        .where((t) => statusOf(t) == TripScheduleStatus.upcoming)
+        .toList()
       ..sort((a, b) => a.startDate.compareTo(b.startDate));
 
     final recent = _trips
-        .where((t) =>
-            t.endDate.isBefore(now) && t.endDate.isAfter(archiveThreshold))
+        .where((t) => statusOf(t) == TripScheduleStatus.recent)
         .toList()
       ..sort((a, b) => b.endDate.compareTo(a.endDate));
 
     final archived = _trips
-        .where((t) => t.endDate.isBefore(archiveThreshold))
+        .where((t) => statusOf(t) == TripScheduleStatus.archived)
         .toList()
       ..sort((a, b) => b.endDate.compareTo(a.endDate));
 
@@ -383,8 +390,13 @@ class _TripCard extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isOwner = trip.ownerId == userId;
     final now = DateTime.now();
-    final isOngoing = trip.startDate.isBefore(now) && trip.endDate.isAfter(now);
-    final isUpcoming = trip.startDate.isAfter(now);
+    final status = AppDateUtils.classifyTrip(
+      startDate: trip.startDate,
+      endDate: trip.endDate,
+      now: now,
+    );
+    final isOngoing = status == TripScheduleStatus.ongoing;
+    final isUpcoming = status == TripScheduleStatus.upcoming;
 
     return Dismissible(
       key: ValueKey(trip.id),

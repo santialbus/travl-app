@@ -12,17 +12,22 @@ class DayModel extends DayEntity {
 
   factory DayModel.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
+    return DayModel.fromMap(data, id: doc.id);
+  }
 
+  factory DayModel.fromMap(Map<String, dynamic> data, {String? id}) {
     return DayModel(
-      id: doc.id,
+      id: id ?? data['id'] as String,
       tripId: data['tripId'] as String,
-      date: (data['date'] as Timestamp).toDate(),
+      date: _asDateTime(data['date'])!,
       title: data['title'] as String,
       dayNumber: data['dayNumber'] as int,
     );
   }
 
-  Map<String, dynamic> toFirestore() {
+  Map<String, dynamic> toFirestore() => toMap();
+
+  Map<String, dynamic> toMap() {
     return {
       'id': id,
       'tripId': tripId,
@@ -31,4 +36,11 @@ class DayModel extends DayEntity {
       'dayNumber': dayNumber,
     };
   }
+}
+
+DateTime? _asDateTime(dynamic value) {
+  if (value == null) return null;
+  if (value is Timestamp) return value.toDate();
+  if (value is DateTime) return value;
+  return null;
 }
