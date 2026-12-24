@@ -1844,6 +1844,252 @@ class AppStrings {
       'fr': 'Supprimer l’avatar',
       'ja': 'アバターを削除',
     },
+    'auth_email_required': {
+      'en': 'Enter your email address.',
+      'es': 'Introduce tu correo electrónico.',
+      'de': 'Gib deine E-Mail-Adresse ein.',
+      'fr': 'Saisissez votre adresse e-mail.',
+      'ja': 'メールアドレスを入力してください。',
+    },
+    'auth_email_invalid': {
+      'en': 'This email address doesn\'t look right. Check it and try again.',
+      'es':
+          'El correo electrónico no parece correcto. Revísalo e inténtalo de nuevo.',
+      'de':
+          'Diese E-Mail-Adresse scheint nicht korrekt zu sein. Bitte überprüfe sie.',
+      'fr': 'Cette adresse e-mail ne semble pas correcte. Vérifiez-la.',
+      'ja': 'メールアドレスの形式を確認してください。',
+    },
+    'auth_password_required': {
+      'en': 'Enter your password to continue.',
+      'es': 'Introduce tu contraseña para continuar.',
+      'de': 'Gib dein Passwort ein, um fortzufahren.',
+      'fr': 'Saisissez votre mot de passe pour continuer.',
+      'ja': '続行するにはパスワードを入力してください。',
+    },
+    'auth_name_required': {
+      'en': 'What should we call you?',
+      'es': '¿Cómo te llamamos?',
+      'de': 'Wie dürfen wir dich nennen?',
+      'fr': 'Comment pouvons-nous vous appeler ?',
+      'ja': 'お名前を入力してください。',
+    },
+    'auth_email_helper': {
+      'en': 'Use the email address associated with your account.',
+      'es': 'Utiliza el correo electrónico asociado a tu cuenta.',
+      'de': 'Verwende die E-Mail-Adresse deines Kontos.',
+      'fr': 'Utilisez l’adresse e-mail associée à votre compte.',
+      'ja': 'アカウントに登録したメールアドレスを使用してください。',
+    },
+    'auth_password_helper': {
+      'en': 'Your password is kept private and secure.',
+      'es': 'Tu contraseña se mantiene privada y segura.',
+      'de': 'Dein Passwort bleibt privat und sicher.',
+      'fr': 'Votre mot de passe reste privé et sécurisé.',
+      'ja': 'パスワードは安全に保護されます。',
+    },
+    'auth_error_invalid_credentials': {
+      'en': 'Incorrect email or password.',
+      'es': 'El correo o la contraseña no son correctos.',
+      'de': 'E-Mail-Adresse oder Passwort falsch.',
+      'fr': 'E-mail ou mot de passe incorrect.',
+      'ja': 'メールアドレスまたはパスワードが正しくありません。',
+    },
+
+    'auth_error_email_in_use': {
+      'en': 'This email is already registered.',
+      'es': 'Este correo electrónico ya está registrado.',
+      'de': 'Diese E-Mail-Adresse ist bereits registriert.',
+      'fr': 'Cette adresse e-mail est déjà utilisée.',
+      'ja': 'このメールアドレスは既に登録されています。',
+    },
+
+    'auth_error_weak_password': {
+      'en': 'Your password is too weak.',
+      'es': 'La contraseña es demasiado débil.',
+      'de': 'Dein Passwort ist zu schwach.',
+      'fr': 'Votre mot de passe est trop faible.',
+      'ja': 'パスワードが弱すぎます。',
+    },
+
+    'auth_error_network': {
+      'en': 'Check your internet connection.',
+      'es': 'Comprueba tu conexión a Internet.',
+      'de': 'Überprüfe deine Internetverbindung.',
+      'fr': 'Vérifiez votre connexion Internet.',
+      'ja': 'インターネット接続を確認してください。',
+    },
+
+    'auth_error_too_many_requests': {
+      'en': 'Too many attempts. Try again later.',
+      'es': 'Demasiados intentos. Inténtalo más tarde.',
+      'de': 'Zu viele Versuche. Versuche es später erneut.',
+      'fr': 'Trop de tentatives. Réessayez plus tard.',
+      'ja': '試行回数が多すぎます。後でもう一度お試しください。',
+    },
+
+    'auth_error_user_disabled': {
+      'en': 'This account has been disabled.',
+      'es': 'Esta cuenta ha sido deshabilitada.',
+      'de': 'Dieses Konto wurde deaktiviert.',
+      'fr': 'Ce compte a été désactivé.',
+      'ja': 'このアカウントは無効になっています。',
+    },
+
+    'auth_error_operation_not_allowed': {
+      'en': 'This sign-in method is not enabled.',
+      'es': 'Este método de acceso no está habilitado.',
+      'de': 'Diese Anmeldemethode ist nicht aktiviert.',
+      'fr': 'Cette méthode de connexion n’est pas activée.',
+      'ja': 'このログイン方法は有効になっていません。',
+    },
+
+    'auth_error_generic': {
+      'en': 'Something went wrong. Please try again.',
+      'es': 'Algo ha salido mal. Inténtalo de nuevo.',
+      'de': 'Etwas ist schiefgelaufen. Bitte versuche es erneut.',
+      'fr': 'Une erreur s’est produite. Veuillez réessayer.',
+      'ja': 'エラーが発生しました。もう一度お試しください。',
+    },
+    'auth_forgot_password': {
+      'en': 'Forgot your password?',
+      'es': '¿Has olvidado tu contraseña?',
+      'de': 'Passwort vergessen?',
+      'fr': 'Mot de passe oublié ?',
+      'ja': 'パスワードをお忘れですか？',
+    },
+    'auth_reset_password_title': {
+      'en': 'Reset your password',
+      'es': 'Restablecer contraseña',
+      'de': 'Passwort zurücksetzen',
+      'fr': 'Réinitialiser le mot de passe',
+      'ja': 'パスワードをリセット',
+    },
+    'auth_reset_password_description': {
+      'en':
+          'Enter your email and we will send you a link to reset your password.',
+      'es':
+          'Introduce tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.',
+      'de':
+          'Gib deine E-Mail-Adresse ein und wir senden dir einen Link zum Zurücksetzen deines Passworts.',
+      'fr':
+          'Saisissez votre adresse e-mail et nous vous enverrons un lien pour réinitialiser votre mot de passe.',
+      'ja': 'メールアドレスを入力してください。パスワード再設定用のリンクをお送りします。',
+    },
+    'auth_send_reset_email': {
+      'en': 'Send reset link',
+      'es': 'Enviar enlace',
+      'de': 'Link senden',
+      'fr': 'Envoyer le lien',
+      'ja': 'リンクを送信',
+    },
+    'auth_reset_email_sent': {
+      'en':
+          'If an account exists for this email, you will receive a password reset link shortly.',
+      'es':
+          'Si existe una cuenta con este correo, recibirás un enlace para restablecer tu contraseña.',
+      'de':
+          'Falls ein Konto mit dieser E-Mail-Adresse existiert, erhältst du in Kürze einen Link zum Zurücksetzen deines Passworts.',
+      'fr':
+          'Si un compte existe avec cette adresse e-mail, vous recevrez bientôt un lien de réinitialisation.',
+      'ja': 'このメールアドレスのアカウントが存在する場合、まもなく再設定リンクが届きます。',
+    },
+    'auth_reset_email_invalid': {
+      'en': 'Please enter a valid email address.',
+      'es': 'Introduce un correo electrónico válido.',
+      'de': 'Bitte gib eine gültige E-Mail-Adresse ein.',
+      'fr': 'Veuillez saisir une adresse e-mail valide.',
+      'ja': '有効なメールアドレスを入力してください。',
+    },
+    'auth_reset_email_error': {
+      'en': 'Could not send the reset email. Please try again.',
+      'es': 'No se ha podido enviar el correo. Inténtalo de nuevo.',
+      'de':
+          'Die E-Mail konnte nicht gesendet werden. Bitte versuche es erneut.',
+      'fr': 'Impossible d’envoyer l’e-mail. Veuillez réessayer.',
+      'ja': 'メールを送信できませんでした。もう一度お試しください。',
+    },
+    'auth_back_to_login': {
+      'en': 'Back to sign in',
+      'es': 'Volver a iniciar sesión',
+      'de': 'Zurück zur Anmeldung',
+      'fr': 'Retour à la connexion',
+      'ja': 'ログインに戻る',
+    },
+    'notifications': {
+      'en': 'Notifications',
+      'es': 'Notificaciones',
+      'de': 'Benachrichtigungen',
+      'fr': 'Notifications',
+      'ja': '通知',
+    },
+    'mark_all_as_read': {
+      'en': 'Mark all as read',
+      'es': 'Marcar todas como leídas',
+      'de': 'Alle als gelesen markieren',
+      'fr': 'Tout marquer comme lu',
+      'ja': 'すべて既読にする',
+    },
+    'notification_activity_title': {
+      'en': 'New activity',
+      'es': 'Nueva actividad',
+      'de': 'Neue Aktivität',
+      'fr': 'Nouvelle activité',
+      'ja': '新しいアクティビティ',
+    },
+    'notification_activity_body': {
+      'en': '{name} added "{title}" to the trip.',
+      'es': '{name} ha añadido "{title}" al viaje.',
+      'de': '{name} hat "{title}" zur Reise hinzugefügt.',
+      'fr': '{name} a ajouté "{title}" au voyage.',
+      'ja': '{name}が旅行に「{title}」を追加しました。',
+    },
+    'notification_member_title': {
+      'en': 'New member',
+      'es': 'Nuevo miembro',
+      'de': 'Neues Mitglied',
+      'fr': 'Nouveau membre',
+      'ja': '新しいメンバー',
+    },
+    'notification_member_body': {
+      'en': '{name} has joined the trip.',
+      'es': '{name} se ha unido al viaje.',
+      'de': '{name} ist der Reise beigetreten.',
+      'fr': '{name} a rejoint le voyage.',
+      'ja': '{name}が旅行に参加しました。',
+    },
+    'notifications_empty_title': {
+      'en': 'All caught up',
+      'es': 'Todo al día',
+      'de': 'Alles auf dem neuesten Stand',
+      'fr': 'Tout est à jour',
+      'ja': '新しい通知はありません',
+    },
+    'notifications_empty_description': {
+      'en':
+          'When someone adds activities or joins your trips, they will appear here.',
+      'es':
+          'Cuando alguien añada actividades o se una a tus viajes, aparecerán aquí.',
+      'de':
+          'Wenn jemand Aktivitäten hinzufügt oder deinen Reisen beitritt, erscheinen sie hier.',
+      'fr':
+          'Lorsque quelqu’un ajoutera des activités ou rejoindra vos voyages, elles apparaîtront ici.',
+      'ja': '誰かがアクティビティを追加したり、旅行に参加したりすると、ここに表示されます。',
+    },
+    'notification_expense_title': {
+      'en': 'New expense',
+      'es': 'Nuevo gasto',
+      'de': 'Neue Ausgabe',
+      'fr': 'Nouvelle dépense',
+      'ja': '新しい支出',
+    },
+    'notification_expense_body': {
+      'en': '{name} added the expense "{title}" to the trip.',
+      'es': '{name} ha añadido el gasto "{title}" al viaje.',
+      'de': '{name} hat die Ausgabe "{title}" zur Reise hinzugefügt.',
+      'fr': '{name} a ajouté la dépense "{title}" au voyage.',
+      'ja': '{name}が旅行に「{title}」という支出を追加しました。',
+    },
   };
 
   static String get(String key, String languageCode,
