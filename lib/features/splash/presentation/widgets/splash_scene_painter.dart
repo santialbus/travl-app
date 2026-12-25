@@ -6,8 +6,9 @@ import 'package:flutter/material.dart';
 /// Pinta el paisaje nocturno, la ruta en forma de T y el avión.
 ///
 /// La T, el avión y el sol se calcan del contorno de `assets/logo/logotravl.png`
-/// para que la fase 6 encaje con el icono. Las montañas del splash son la
-/// cordillera alpina del storyboard: tres capas de picos angulosos.
+/// para que la fase 6 encaje con el icono. Las montañas siguen el storyboard:
+/// una cumbre central ancha, una cordillera lejana brumosa y una ladera que
+/// se funde con el fondo.
 class SplashScenePainter extends CustomPainter {
   SplashScenePainter({
     required this.backgroundT,
@@ -28,9 +29,6 @@ class SplashScenePainter extends CustomPainter {
   static const Color _navy = Color(0xFF030814);
   static const Color _halo = Color(0xFF1EC8D4);
   static const Color _moon = Color(0xFFD5E7F2);
-  static const Color _farMountain = Color(0xFF2A5574);
-  static const Color _midMountain = Color(0xFF0C243C);
-  static const Color _nearMountain = Color(0xFF050D18);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -94,116 +92,223 @@ class SplashScenePainter extends CustomPainter {
 
   void _paintMountains(Canvas canvas, Size size) {
     final t = mountainsT.clamp(0.0, 1.0);
-    final rise = (1 - t) * size.height * 0.05;
+    final rise = (1 - t) * size.height * 0.04;
 
     canvas.save();
     canvas.translate(0, rise);
 
     _paintBacklight(canvas, size, t);
 
-    // Cordillera lejana, azul grisácea, con picos desiguales.
+    // Cordillera lejana, casi fundida con la niebla cyan.
     _drawRange(
       canvas,
       size,
-      color: _farMountain.withValues(alpha: 0.95 * t),
-      points: const [
-        Offset(0.00, 0.60),
-        Offset(0.08, 0.545),
-        Offset(0.13, 0.575),
-        Offset(0.22, 0.50),
-        Offset(0.30, 0.545),
-        Offset(0.38, 0.475),
-        Offset(0.47, 0.52),
-        Offset(0.55, 0.45),
-        Offset(0.62, 0.50),
-        Offset(0.71, 0.455),
-        Offset(0.80, 0.51),
-        Offset(0.89, 0.47),
-        Offset(1.00, 0.53),
-        Offset(1.00, 1.00),
-        Offset(0.00, 1.00),
+      ridge: const [
+        Offset(0.00, 0.575),
+        Offset(0.06, 0.558),
+        Offset(0.11, 0.568),
+        Offset(0.17, 0.542),
+        Offset(0.23, 0.556),
+        Offset(0.30, 0.536),
+        Offset(0.36, 0.548),
+        Offset(0.42, 0.540),
+        Offset(0.70, 0.552),
+        Offset(0.78, 0.538),
+        Offset(0.86, 0.556),
+        Offset(0.93, 0.546),
+        Offset(1.00, 0.568),
       ],
+      top: const Color(0xFF0A2234),
+      bottom: const Color(0xFF050E18),
+      alpha: 0.28 * t,
+      fadeEnd: 0.74,
     );
 
-    // Pico central oscuro detrás de la T, con aristas y cumbres definidas.
+    // Montaña central ancha: una cumbre y laderas largas con crestas suaves.
+    const mainRidge = <Offset>[
+      Offset(0.00, 0.640),
+      Offset(0.07, 0.622),
+      Offset(0.13, 0.630),
+      Offset(0.19, 0.604),
+      Offset(0.25, 0.586),
+      Offset(0.31, 0.560),
+      Offset(0.37, 0.532),
+      Offset(0.43, 0.504),
+      Offset(0.48, 0.478),
+      Offset(0.52, 0.456),
+      Offset(0.555, 0.442),
+      Offset(0.59, 0.462),
+      Offset(0.635, 0.488),
+      Offset(0.678, 0.498),
+      Offset(0.72, 0.516),
+      Offset(0.77, 0.538),
+      Offset(0.81, 0.556),
+      Offset(0.84, 0.572),
+      Offset(0.90, 0.594),
+      Offset(0.95, 0.612),
+      Offset(1.00, 0.628),
+    ];
     _drawRange(
       canvas,
       size,
-      color: _midMountain.withValues(alpha: t),
-      points: const [
-        Offset(0.00, 0.68),
-        Offset(0.09, 0.625),
-        Offset(0.17, 0.66),
-        Offset(0.26, 0.585),
-        Offset(0.34, 0.63),
-        Offset(0.43, 0.545),
-        Offset(0.51, 0.59),
-        Offset(0.575, 0.455),
-        Offset(0.63, 0.555),
-        Offset(0.71, 0.51),
-        Offset(0.79, 0.565),
-        Offset(0.88, 0.52),
-        Offset(1.00, 0.575),
-        Offset(1.00, 1.00),
-        Offset(0.00, 1.00),
-      ],
+      ridge: mainRidge,
+      top: const Color(0xFF0A1C2C),
+      bottom: _navy,
+      alpha: t,
+      fadeEnd: 0.80,
+    );
+    _drawRidgeRim(
+      canvas,
+      size,
+      ridge: mainRidge,
+      color: const Color(0xFF1A3C52).withValues(alpha: 0.38 * t),
     );
 
-    // Ladera oscura de primer plano, con crestas y no un zigzag regular.
+    // Primer plano casi negro. El degradado borra cualquier corte inferior.
     _drawRange(
       canvas,
       size,
-      color: _nearMountain.withValues(alpha: t),
-      points: const [
-        Offset(0.00, 0.76),
-        Offset(0.12, 0.715),
-        Offset(0.22, 0.75),
-        Offset(0.34, 0.695),
-        Offset(0.46, 0.735),
-        Offset(0.58, 0.68),
-        Offset(0.70, 0.72),
-        Offset(0.82, 0.675),
-        Offset(0.92, 0.71),
-        Offset(1.00, 0.69),
-        Offset(1.00, 1.00),
-        Offset(0.00, 1.00),
+      ridge: const [
+        Offset(0.00, 0.688),
+        Offset(0.12, 0.674),
+        Offset(0.24, 0.682),
+        Offset(0.36, 0.666),
+        Offset(0.50, 0.676),
+        Offset(0.64, 0.662),
+        Offset(0.78, 0.672),
+        Offset(0.90, 0.664),
+        Offset(1.00, 0.676),
       ],
+      top: const Color(0xFF050C14),
+      bottom: _navy,
+      alpha: 0.92 * t,
+      fadeEnd: 0.80,
     );
+
+    _paintValleyMist(canvas, size, t);
+    _paintLowerFade(canvas, size, t);
 
     canvas.restore();
   }
 
   void _paintBacklight(Canvas canvas, Size size, double t) {
-    final peak = Offset(size.width * 0.575, size.height * 0.50);
-    canvas.drawCircle(
-      peak,
-      size.shortestSide * 0.34,
+    final center = Offset(size.width * 0.55, size.height * 0.455);
+    final radius = size.shortestSide * 0.62;
+    canvas.drawRect(
+      Offset.zero & size,
       Paint()
-        ..color = const Color(0xFF2AF0E0).withValues(alpha: 0.26 * t)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 42),
+        ..shader = ui.Gradient.radial(
+          center,
+          radius,
+          [
+            const Color(0xFF1ED0D4).withValues(alpha: 0.42 * t),
+            const Color(0xFF0C6E86).withValues(alpha: 0.18 * t),
+            _navy.withValues(alpha: 0),
+          ],
+          const [0.0, 0.38, 1.0],
+        ),
     );
-    canvas.drawCircle(
-      Offset(size.width * 0.42, size.height * 0.52),
-      size.shortestSide * 0.22,
+  }
+
+  void _paintValleyMist(Canvas canvas, Size size, double t) {
+    final rect = Rect.fromLTWH(
+      0,
+      size.height * 0.56,
+      size.width,
+      size.height * 0.22,
+    );
+    canvas.drawRect(
+      rect,
       Paint()
-        ..color = const Color(0xFF1AA7C9).withValues(alpha: 0.16 * t)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 30),
+        ..shader = ui.Gradient.linear(
+          Offset(0, rect.top),
+          Offset(0, rect.bottom),
+          [
+            const Color(0xFF149AAA).withValues(alpha: 0),
+            const Color(0xFF0E7C8C).withValues(alpha: 0.10 * t),
+            _navy.withValues(alpha: 0),
+          ],
+          const [0.0, 0.45, 1.0],
+        ),
+    );
+  }
+
+  void _paintLowerFade(Canvas canvas, Size size, double t) {
+    final top = size.height * 0.68;
+    canvas.drawRect(
+      Rect.fromLTRB(0, top, size.width, size.height),
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(0, top),
+          Offset(0, size.height * 0.86),
+          [
+            _navy.withValues(alpha: 0),
+            _navy.withValues(alpha: 0.72 * t),
+            _navy.withValues(alpha: t),
+          ],
+          const [0.0, 0.55, 1.0],
+        ),
     );
   }
 
   void _drawRange(
     Canvas canvas,
     Size size, {
+    required List<Offset> ridge,
+    required Color top,
+    required Color bottom,
+    required double alpha,
+    required double fadeEnd,
+  }) {
+    if (alpha <= 0) return;
+
+    final path = Path()
+      ..moveTo(ridge.first.dx * size.width, ridge.first.dy * size.height);
+    for (var i = 1; i < ridge.length; i++) {
+      path.lineTo(ridge[i].dx * size.width, ridge[i].dy * size.height);
+    }
+    path
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+
+    final ridgeTop =
+        ridge.map((point) => point.dy).reduce(math.min) * size.height;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..isAntiAlias = true
+        ..shader = ui.Gradient.linear(
+          Offset(0, ridgeTop),
+          Offset(0, size.height * fadeEnd),
+          [
+            top.withValues(alpha: alpha),
+            bottom.withValues(alpha: alpha),
+          ],
+        ),
+    );
+  }
+
+  void _drawRidgeRim(
+    Canvas canvas,
+    Size size, {
+    required List<Offset> ridge,
     required Color color,
-    required List<Offset> points,
   }) {
     final path = Path()
-      ..moveTo(points.first.dx * size.width, points.first.dy * size.height);
-    for (var i = 1; i < points.length; i++) {
-      path.lineTo(points[i].dx * size.width, points[i].dy * size.height);
+      ..moveTo(ridge.first.dx * size.width, ridge.first.dy * size.height);
+    for (var i = 1; i < ridge.length; i++) {
+      path.lineTo(ridge[i].dx * size.width, ridge[i].dy * size.height);
     }
-    path.close();
-    canvas.drawPath(path, Paint()..color = color..isAntiAlias = true);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..strokeJoin = StrokeJoin.round
+        ..color = color
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2),
+    );
   }
 
   void _paintStars(Canvas canvas, Size size) {
