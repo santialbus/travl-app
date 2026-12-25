@@ -204,7 +204,7 @@ class _SplashComposition extends StatelessWidget {
     final sceneWidth = maxWidth.clamp(0.0, 520.0);
     final sceneHeight = maxHeight;
     final iconSize = (shortest * 0.28).clamp(96.0, 148.0);
-    final titleSize = (shortest * 0.09).clamp(32.0, 46.0);
+    final titleSize = (shortest * 0.105).clamp(36.0, 52.0);
     final taglineSize = (shortest * 0.028).clamp(10.0, 13.0);
 
     return ColoredBox(
@@ -258,11 +258,11 @@ class _SplashComposition extends StatelessWidget {
                     ),
                   ),
                   Align(
-                    alignment: Alignment(0, 0.74 - 0.46 * iconT),
+                    alignment: Alignment(0, 0.47 - 0.42 * iconT),
                     child: Opacity(
                       opacity: titlesT.clamp(0.0, 1.0),
                       child: Transform.translate(
-                        offset: Offset(0, 18 * (1 - titlesT)),
+                        offset: Offset(0, 16 * (1 - titlesT)),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -272,12 +272,12 @@ class _SplashComposition extends StatelessWidget {
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: titleSize,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.4,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.2,
                                 height: 1,
                               ),
                             ),
-                            SizedBox(height: titleSize * 0.22),
+                            SizedBox(height: titleSize * 0.28),
                             Text(
                               'PLAN IT. SHARE IT. LIVE IT.',
                               textAlign: TextAlign.center,
@@ -285,8 +285,8 @@ class _SplashComposition extends StatelessWidget {
                                 color: _SplashPageState._tagline
                                     .withValues(alpha: 0.95),
                                 fontSize: taglineSize,
-                                fontWeight: FontWeight.w500,
-                                letterSpacing: 2.4,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 2.8,
                               ),
                             ),
                           ],
