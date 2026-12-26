@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/providers/connectivity_provider.dart';
+import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/activity_entity.dart';
@@ -30,6 +31,7 @@ class DaySection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(effectiveLanguageCodeProvider);
     final activitiesAsync = ref.watch(dayActivitiesProvider(day.id));
 
     return Column(
@@ -217,7 +219,6 @@ class _DraggableActivityRow extends ConsumerWidget {
             dayId: dayId,
             userId: userId,
             isReadOnly: isReadOnly,
-            onTap: () {},
           ),
         ),
       ],
@@ -316,7 +317,9 @@ class _MoveToDaySheet extends StatelessWidget {
           else
             ...otherDays.map((day) {
               final dateStr =
-                  DateFormat('MMM dd').format(day.date).toUpperCase();
+                  DateFormat('MMM dd', Intl.getCurrentLocale())
+                      .format(day.date)
+                      .toUpperCase();
 
               return InkWell(
                 onTap: () => onMove(day.id),
@@ -388,7 +391,10 @@ class _DaySeparator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('MMM dd').format(day.date).toUpperCase();
+    final dateStr =
+        DateFormat('MMM dd', Intl.getCurrentLocale()).format(day.date).toUpperCase();
+    final dayTitle =
+        '${context.tr('day_label')} ${day.dayNumber}'.toUpperCase();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
@@ -398,7 +404,7 @@ class _DaySeparator extends StatelessWidget {
             context.tr(
               'day_header',
               params: {
-                'title': day.title.toUpperCase(),
+                'title': dayTitle,
                 'date': dateStr,
               },
             ),

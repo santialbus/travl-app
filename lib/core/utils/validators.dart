@@ -41,26 +41,34 @@ class Validators {
   }
 
   /// Validate trip name
-  static String? tripName(String? value) {
+  static String? tripName(
+    String? value, {
+    String requiredMessage = 'Trip name is required',
+    String tooLongMessage = 'Trip name must be less than 50 characters',
+  }) {
     if (value == null || value.trim().isEmpty) {
-      return 'Trip name is required';
+      return requiredMessage;
     }
 
     if (value.trim().length > 50) {
-      return 'Trip name must be less than 50 characters';
+      return tooLongMessage;
     }
 
     return null;
   }
 
   /// Validate destination
-  static String? destination(String? value) {
+  static String? destination(
+    String? value, {
+    String requiredMessage = 'Destination is required',
+    String tooLongMessage = 'Destination must be less than 100 characters',
+  }) {
     if (value == null || value.trim().isEmpty) {
-      return 'Destination is required';
+      return requiredMessage;
     }
 
     if (value.trim().length > 100) {
-      return 'Destination must be less than 100 characters';
+      return tooLongMessage;
     }
 
     return null;
