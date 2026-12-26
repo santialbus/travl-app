@@ -15,6 +15,7 @@ import '../widgets/trips_tab.dart';
 import '../widgets/map_tab.dart';
 import '../widgets/profile_tab.dart';
 import '../widgets/join_trip_dialog.dart';
+import '../../../../core/widgets/responsive_body.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -65,9 +66,9 @@ class _HomeContentState extends ConsumerState<_HomeContent> {
     ref.watch(effectiveLanguageCodeProvider);
 
     final tabs = [
-      TripsTab(userId: widget.userId),
+      ResponsiveBody(child: TripsTab(userId: widget.userId)),
       MapTab(userId: widget.userId),
-      const ProfileTab(),
+      const ResponsiveBody(child: ProfileTab()),
     ];
 
     return Scaffold(

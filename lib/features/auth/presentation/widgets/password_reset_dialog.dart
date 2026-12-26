@@ -87,86 +87,97 @@ class _PasswordResetDialogState extends ConsumerState<PasswordResetDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final surface = theme.colorScheme.surface;
+    final onSurface = theme.colorScheme.onSurface;
+
     return Dialog(
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.tr('auth_reset_password_title'),
-                    style: AppTextStyles.h3,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.tr('auth_reset_password_title'),
+                      style: AppTextStyles.h3.copyWith(color: onSurface),
+                    ),
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: _isLoading
-                      ? null
-                      : () => Navigator.of(context).pop(false),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              context.tr('auth_reset_password_description'),
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.textSecondary(context),
+                  IconButton(
+                    icon: Icon(Icons.close, color: onSurface),
+                    onPressed: _isLoading
+                        ? null
+                        : () => Navigator.of(context).pop(false),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 24),
-            TextField(
-              controller: _emailController,
-              enabled: !_isLoading,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.done,
-              autocorrect: false,
-              decoration: InputDecoration(
-                labelText: context.tr('email'),
-                prefixIcon: const Icon(Icons.email_outlined),
-              ),
-              onSubmitted: (_) {
-                if (!_isLoading) {
-                  _sendResetEmail();
-                }
-              },
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              height: 56,
-              child: ElevatedButton(
-                onPressed: _isLoading ? null : _sendResetEmail,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+              const SizedBox(height: 16),
+              Text(
+                context.tr('auth_reset_password_description'),
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondary(context),
                 ),
-                child: _isLoading
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation(Colors.white),
-                        ),
-                      )
-                    : Text(context.tr('auth_send_reset_email')),
               ),
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed:
-                  _isLoading ? null : () => Navigator.of(context).pop(false),
-              child: Text(context.tr('auth_back_to_login')),
-            ),
-          ],
+              const SizedBox(height: 24),
+              TextField(
+                controller: _emailController,
+                enabled: !_isLoading,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.done,
+                autocorrect: false,
+                style: TextStyle(color: onSurface),
+                decoration: InputDecoration(
+                  labelText: context.tr('email'),
+                  prefixIcon: const Icon(Icons.email_outlined),
+                ),
+                onSubmitted: (_) {
+                  if (!_isLoading) {
+                    _sendResetEmail();
+                  }
+                },
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                height: 56,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _sendResetEmail,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation(Colors.white),
+                          ),
+                        )
+                      : Text(context.tr('auth_send_reset_email')),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed:
+                    _isLoading ? null : () => Navigator.of(context).pop(false),
+                child: Text(context.tr('auth_back_to_login')),
+              ),
+            ],
+          ),
         ),
       ),
     );

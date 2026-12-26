@@ -3,6 +3,12 @@ import 'dart:async';
 import 'package:travl/features/auth/domain/entities/user_avatar.dart';
 import 'package:travl/features/auth/domain/entities/user_entity.dart';
 import 'package:travl/features/auth/domain/repositories/auth_repository.dart';
+import 'package:travl/core/services/geocoding_service.dart';
+import 'package:travl/core/services/place_search_service.dart';
+import 'package:travl/core/utils/maps_urls.dart';
+import 'package:travl/features/trip/data/datasources/activity_remote_datasource.dart';
+import 'package:travl/features/trip/data/models/activity_model.dart';
+import 'package:travl/features/trip/domain/entities/activity_entity.dart';
 import 'package:travl/features/trip/domain/entities/day_entity.dart';
 import 'package:travl/features/trip/domain/entities/trip_entity.dart';
 import 'package:travl/features/trip/domain/repositories/trip_repository.dart';
@@ -89,6 +95,133 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> sendPasswordResetEmail(String email) async {}
 
   Future<void> dispose() => _controller.close();
+}
+
+class FakePlaceSearchService implements PlaceSearchService {
+  FakePlaceSearchService({
+    this.results = const [],
+    this.error,
+    this.delay = Duration.zero,
+  });
+
+  List<GeocodingResult> results;
+  Object? error;
+  Duration delay;
+  int searchCalls = 0;
+  String? lastQuery;
+
+  @override
+  Future<List<GeocodingResult>> search(String query) async {
+    searchCalls++;
+    lastQuery = query;
+    if (delay > Duration.zero) {
+      await Future<void>.delayed(delay);
+    }
+    if (error != null) {
+      throw error!;
+    }
+    return results;
+  }
+}
+
+class FakeActivityRemoteDataSource extends ActivityRemoteDataSource {
+  Map<String, dynamic>? lastCreate;
+  Map<String, dynamic>? lastUpdate;
+
+  @override
+  Future<ActivityModel> createActivity({
+    required String tripId,
+    required String dayId,
+    required String title,
+    required ActivityType type,
+    String? description,
+    DateTime? time,
+    String? locationName,
+    double? latitude,
+    double? longitude,
+    required String createdBy,
+    String? flightNumber,
+    String? trainNumber,
+    String? transportCompany,
+    String? bookingReference,
+  }) async {
+    lastCreate = {
+      'tripId': tripId,
+      'dayId': dayId,
+      'title': title,
+      'locationName': locationName,
+      'latitude': latitude,
+      'longitude': longitude,
+      'mapsUrl': MapsUrls.hasMapTarget(
+        locationName: locationName,
+        latitude: latitude,
+        longitude: longitude,
+      )
+          ? MapsUrls.googleMapsSearch(
+              query: locationName,
+              latitude: latitude,
+              longitude: longitude,
+            )
+          : null,
+    };
+
+    return ActivityModel(
+      id: 'act-created',
+      tripId: tripId,
+      dayId: dayId,
+      title: title,
+      type: type,
+      description: description,
+      time: time,
+      locationName: locationName,
+      latitude: latitude,
+      longitude: longitude,
+      mapsUrl: lastCreate!['mapsUrl'] as String?,
+      isCompleted: false,
+      orderIndex: 0,
+      createdBy: createdBy,
+      createdAt: DateTime.utc(2026, 6, 1),
+      flightNumber: flightNumber,
+      trainNumber: trainNumber,
+      transportCompany: transportCompany,
+      bookingReference: bookingReference,
+    );
+  }
+
+  @override
+  Future<void> updateActivity({
+    required String activityId,
+    required String title,
+    required ActivityType type,
+    String? description,
+    DateTime? time,
+    String? locationName,
+    double? latitude,
+    double? longitude,
+    String? flightNumber,
+    String? trainNumber,
+    String? transportCompany,
+    String? bookingReference,
+  }) async {
+    lastUpdate = {
+      'activityId': activityId,
+      'title': title,
+      'locationName': locationName,
+      'latitude': latitude,
+      'longitude': longitude,
+      'mapsUrl': MapsUrls.hasMapTarget(
+        locationName: locationName,
+        latitude: latitude,
+        longitude: longitude,
+      )
+          ? MapsUrls.googleMapsSearch(
+              query: locationName,
+              latitude: latitude,
+              longitude: longitude,
+            )
+          : null,
+    };
+  }
 }
 
 class FakeTripRepository implements TripRepository {

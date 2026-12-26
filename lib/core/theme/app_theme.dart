@@ -66,13 +66,18 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.error, width: 1),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surfaceDark,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppColors.surfaceDark,
+        surfaceTintColor: Colors.transparent,
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.divider,
@@ -85,15 +90,23 @@ class AppTheme {
       // ✅ Colores de texto definidos aquí para dark mode
       textTheme: TextTheme(
         displayLarge: AppTextStyles.h1.copyWith(color: const Color(0xFFFFFFFF)),
-        displayMedium: AppTextStyles.h2.copyWith(color: const Color(0xFFFFFFFF)),
+        displayMedium:
+            AppTextStyles.h2.copyWith(color: const Color(0xFFFFFFFF)),
         displaySmall: AppTextStyles.h3.copyWith(color: const Color(0xFFFFFFFF)),
-        headlineMedium: AppTextStyles.h4.copyWith(color: const Color(0xFFFFFFFF)),
-        bodyLarge: AppTextStyles.bodyLarge.copyWith(color: const Color(0xFFFFFFFF)),
-        bodyMedium: AppTextStyles.bodyMedium.copyWith(color: const Color(0xFFFFFFFF)),
-        bodySmall: AppTextStyles.bodySmall.copyWith(color: const Color(0xFFB0B0B0)),
-        labelLarge: AppTextStyles.labelLarge.copyWith(color: const Color(0xFFFFFFFF)),
-        labelMedium: AppTextStyles.labelMedium.copyWith(color: const Color(0xFFB0B0B0)),
-        labelSmall: AppTextStyles.labelSmall.copyWith(color: const Color(0xFF707070)),
+        headlineMedium:
+            AppTextStyles.h4.copyWith(color: const Color(0xFFFFFFFF)),
+        bodyLarge:
+            AppTextStyles.bodyLarge.copyWith(color: const Color(0xFFFFFFFF)),
+        bodyMedium:
+            AppTextStyles.bodyMedium.copyWith(color: const Color(0xFFFFFFFF)),
+        bodySmall:
+            AppTextStyles.bodySmall.copyWith(color: const Color(0xFFB0B0B0)),
+        labelLarge:
+            AppTextStyles.labelLarge.copyWith(color: const Color(0xFFFFFFFF)),
+        labelMedium:
+            AppTextStyles.labelMedium.copyWith(color: const Color(0xFFB0B0B0)),
+        labelSmall:
+            AppTextStyles.labelSmall.copyWith(color: const Color(0xFF707070)),
       ),
     );
   }
@@ -164,13 +177,18 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.error, width: 1),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surfaceLight,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
+      ),
+      dialogTheme: const DialogThemeData(
+        backgroundColor: AppColors.surfaceLight,
+        surfaceTintColor: Colors.transparent,
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.dividerLight,
@@ -182,16 +200,26 @@ class AppTheme {
       ),
       // ✅ Colores de texto definidos aquí para light mode
       textTheme: TextTheme(
-        displayLarge: AppTextStyles.h1.copyWith(color: AppColors.textPrimaryLight),
-        displayMedium: AppTextStyles.h2.copyWith(color: AppColors.textPrimaryLight),
-        displaySmall: AppTextStyles.h3.copyWith(color: AppColors.textPrimaryLight),
-        headlineMedium: AppTextStyles.h4.copyWith(color: AppColors.textPrimaryLight),
-        bodyLarge: AppTextStyles.bodyLarge.copyWith(color: AppColors.textPrimaryLight),
-        bodyMedium: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimaryLight),
-        bodySmall: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondaryLight),
-        labelLarge: AppTextStyles.labelLarge.copyWith(color: AppColors.textPrimaryLight),
-        labelMedium: AppTextStyles.labelMedium.copyWith(color: AppColors.textSecondaryLight),
-        labelSmall: AppTextStyles.labelSmall.copyWith(color: AppColors.textTertiaryLight),
+        displayLarge:
+            AppTextStyles.h1.copyWith(color: AppColors.textPrimaryLight),
+        displayMedium:
+            AppTextStyles.h2.copyWith(color: AppColors.textPrimaryLight),
+        displaySmall:
+            AppTextStyles.h3.copyWith(color: AppColors.textPrimaryLight),
+        headlineMedium:
+            AppTextStyles.h4.copyWith(color: AppColors.textPrimaryLight),
+        bodyLarge:
+            AppTextStyles.bodyLarge.copyWith(color: AppColors.textPrimaryLight),
+        bodyMedium: AppTextStyles.bodyMedium
+            .copyWith(color: AppColors.textPrimaryLight),
+        bodySmall: AppTextStyles.bodySmall
+            .copyWith(color: AppColors.textSecondaryLight),
+        labelLarge: AppTextStyles.labelLarge
+            .copyWith(color: AppColors.textPrimaryLight),
+        labelMedium: AppTextStyles.labelMedium
+            .copyWith(color: AppColors.textSecondaryLight),
+        labelSmall: AppTextStyles.labelSmall
+            .copyWith(color: AppColors.textTertiaryLight),
       ),
     );
   }
