@@ -16,22 +16,25 @@ class SettlementModel extends SettlementEntity {
 
   factory SettlementModel.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
+    return SettlementModel.fromMap(data, id: doc.id);
+  }
 
+  factory SettlementModel.fromMap(Map<String, dynamic> data, {String? id}) {
     return SettlementModel(
-      id: doc.id,
+      id: id ?? data['id'] as String,
       tripId: data['tripId'] as String,
       fromUserId: data['fromUserId'] as String,
       toUserId: data['toUserId'] as String,
       amount: (data['amount'] as num).toDouble(),
       currency: data['currency'] as String,
       isPaid: data['isPaid'] as bool? ?? false,
-      paidAt: data['paidAt'] != null
-          ? (data['paidAt'] as Timestamp).toDate()
-          : null,
+      paidAt: _asDateTime(data['paidAt']),
     );
   }
 
-  Map<String, dynamic> toFirestore() {
+  Map<String, dynamic> toFirestore() => toMap();
+
+  Map<String, dynamic> toMap() {
     return {
       'id': id,
       'tripId': tripId,
@@ -43,4 +46,11 @@ class SettlementModel extends SettlementEntity {
       'paidAt': paidAt != null ? Timestamp.fromDate(paidAt!) : null,
     };
   }
+}
+
+DateTime? _asDateTime(dynamic value) {
+  if (value == null) return null;
+  if (value is Timestamp) return value.toDate();
+  if (value is DateTime) return value;
+  return null;
 }
