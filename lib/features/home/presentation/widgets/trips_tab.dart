@@ -209,27 +209,29 @@ class _TripsListState extends State<_TripsList> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final today = AppDateUtils.dateOnly(now);
-    final archiveThreshold = today.subtract(const Duration(days: 5));
+
+    TripScheduleStatus statusOf(TripEntity trip) => AppDateUtils.classifyTrip(
+          startDate: trip.startDate,
+          endDate: trip.endDate,
+          now: now,
+        );
 
     final ongoing = _trips
-        .where((t) => AppDateUtils.isTripOngoing(t.startDate, t.endDate, now))
+        .where((t) => statusOf(t) == TripScheduleStatus.ongoing)
         .toList();
 
     final upcoming = _trips
-        .where((t) => AppDateUtils.isTripUpcoming(t.startDate, now))
+        .where((t) => statusOf(t) == TripScheduleStatus.upcoming)
         .toList()
       ..sort((a, b) => a.startDate.compareTo(b.startDate));
 
     final recent = _trips
-        .where((t) =>
-            AppDateUtils.isTripEnded(t.endDate, now) &&
-            !AppDateUtils.dateOnly(t.endDate).isBefore(archiveThreshold))
+        .where((t) => statusOf(t) == TripScheduleStatus.recent)
         .toList()
       ..sort((a, b) => b.endDate.compareTo(a.endDate));
 
     final archived = _trips
-        .where((t) => AppDateUtils.dateOnly(t.endDate).isBefore(archiveThreshold))
+        .where((t) => statusOf(t) == TripScheduleStatus.archived)
         .toList()
       ..sort((a, b) => b.endDate.compareTo(a.endDate));
 
@@ -388,7 +390,8 @@ class _TripCard extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isOwner = trip.ownerId == userId;
     final now = DateTime.now();
-    final isOngoing = AppDateUtils.isTripOngoing(trip.startDate, trip.endDate, now);
+    final isOngoing =
+        AppDateUtils.isTripOngoing(trip.startDate, trip.endDate, now);
     final isUpcoming = AppDateUtils.isTripUpcoming(trip.startDate, now);
 
     return Dismissible(

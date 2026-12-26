@@ -2148,6 +2148,17 @@ class AppStrings {
     },
   };
 
+  static const List<String> supportedLanguageCodes = [
+    'en',
+    'es',
+    'de',
+    'fr',
+    'ja',
+  ];
+
+  @visibleForTesting
+  static Map<String, Map<String, String>> get translations => _strings;
+
   static String get(String key, String languageCode,
       {Map<String, String>? params}) {
     final entry = _strings[key];

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:travl/features/trip/domain/entities/settlement_entity.dart';
+import 'package:travl/features/trip/domain/services/expense_calculator.dart';
 import 'package:travl/features/trip/presentation/providers/currency_provider.dart';
 import 'package:travl/features/trip/presentation/providers/permissions_provider.dart';
 
@@ -57,24 +58,7 @@ class _ExpensesContent extends ConsumerWidget {
   });
 
   Map<String, Map<String, double>> _calculateBalances() {
-    final balances = <String, Map<String, double>>{};
-
-    for (final expense in expenses) {
-      if (expense.isSettlement || expense.participants.isEmpty) continue;
-
-      final currencyBalances = balances.putIfAbsent(expense.currency, () => {});
-      final splitAmount = expense.amount / expense.participants.length;
-
-      currencyBalances[expense.paidBy] =
-          (currencyBalances[expense.paidBy] ?? 0) + expense.amount;
-
-      for (final participant in expense.participants) {
-        currencyBalances[participant] =
-            (currencyBalances[participant] ?? 0) - splitAmount;
-      }
-    }
-
-    return balances;
+    return ExpenseCalculator.calculateBalances(expenses);
   }
 
   Map<String, List<ExpenseEntity>> _groupByDate() {
@@ -196,18 +180,7 @@ class _ExpensesContent extends ConsumerWidget {
 }
 
 String currencySymbol(String currency) {
-  switch (currency) {
-    case 'EUR':
-      return '€';
-    case 'USD':
-      return '\$';
-    case 'GBP':
-      return '£';
-    case 'CNY':
-      return '¥';
-    default:
-      return currency;
-  }
+  return ExpenseCalculator.currencySymbol(currency);
 }
 
 // ================= SUMMARY =================
@@ -230,80 +203,24 @@ class _SummarySection extends ConsumerStatefulWidget {
 
 class _SummarySectionState extends ConsumerState<_SummarySection> {
   double _calculateTotal(Map<String, double> rates) {
-    return widget.expenses.fold(0, (total, expense) {
-      if (expense.isSettlement) return total;
-
-      final rate = rates[expense.currency] ?? 1;
-      return total + (expense.amount * rate);
-    });
+    return ExpenseCalculator.calculateTotal(widget.expenses, rates);
   }
 
   Map<String, Map<String, double>> _calculateUserBreakdown(
     Map<String, double> rates,
   ) {
-    final breakdown = <String, Map<String, double>>{};
-
-    for (final expense in widget.expenses) {
-      if (expense.isSettlement || expense.participants.isEmpty) continue;
-
-      final rate = rates[expense.currency] ?? 1;
-      final convertedAmount = expense.amount * rate;
-      final convertedShare =
-          (expense.amount / expense.participants.length) * rate;
-
-      final payer = breakdown.putIfAbsent(
-        expense.paidBy,
-        () => {'paid': 0, 'share': 0},
-      );
-
-      payer['paid'] = payer['paid']! + convertedAmount;
-
-      for (final participant in expense.participants) {
-        final user = breakdown.putIfAbsent(
-          participant,
-          () => {'paid': 0, 'share': 0},
-        );
-
-        user['share'] = user['share']! + convertedShare;
-      }
-    }
-
-    for (final user in breakdown.entries) {
-      user.value['balance'] = user.value['paid']! - user.value['share']!;
-    }
-
-    return breakdown;
+    return ExpenseCalculator.calculateUserBreakdown(widget.expenses, rates);
   }
 
   Map<String, double> _calculateConvertedBalances(
     Map<String, double> rates,
     List<SettlementEntity> settlements,
   ) {
-    final breakdown = _calculateUserBreakdown(rates);
-
-    for (final settlement in settlements) {
-      if (!settlement.isPaid) continue;
-
-      final rate = rates[settlement.currency] ?? 1;
-      final convertedAmount = settlement.amount * rate;
-
-      final from = breakdown.putIfAbsent(
-        settlement.fromUserId,
-        () => {'paid': 0, 'share': 0, 'balance': 0},
-      );
-
-      final to = breakdown.putIfAbsent(
-        settlement.toUserId,
-        () => {'paid': 0, 'share': 0, 'balance': 0},
-      );
-
-      from['balance'] = (from['balance'] ?? 0) + convertedAmount;
-      to['balance'] = (to['balance'] ?? 0) - convertedAmount;
-    }
-
-    return {
-      for (final entry in breakdown.entries) entry.key: entry.value['balance']!,
-    };
+    return ExpenseCalculator.calculateConvertedBalances(
+      widget.expenses,
+      rates,
+      settlements,
+    );
   }
 
   @override
@@ -402,57 +319,12 @@ class _SummarySectionState extends ConsumerState<_SummarySection> {
     String selectedCurrency,
     List<SettlementEntity> settlements,
   ) {
-    final balances = _calculateConvertedBalances(
-      rates,
-      settlements,
+    return ExpenseCalculator.calculateDebts(
+      expenses: widget.expenses,
+      rates: rates,
+      selectedCurrency: selectedCurrency,
+      settlements: settlements,
     );
-
-    final debtors = <String, double>{};
-    final creditors = <String, double>{};
-
-    balances.forEach((userId, balance) {
-      if (balance < -0.01) {
-        debtors[userId] = balance.abs();
-      } else if (balance > 0.01) {
-        creditors[userId] = balance;
-      }
-    });
-
-    final debts = <Map<String, dynamic>>[];
-
-    final debtorList = debtors.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final creditorList = creditors.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-
-    int i = 0;
-    int j = 0;
-
-    while (i < debtorList.length && j < creditorList.length) {
-      final debtor = debtorList[i];
-      final creditor = creditorList[j];
-
-      final amount =
-          debtor.value < creditor.value ? debtor.value : creditor.value;
-
-      if (amount > 0.01) {
-        debts.add({
-          'from': debtor.key,
-          'to': creditor.key,
-          'amount': amount,
-        });
-      }
-
-      debtorList[i] = MapEntry(debtor.key, debtor.value - amount);
-      creditorList[j] = MapEntry(creditor.key, creditor.value - amount);
-
-      if (debtorList[i].value < 0.01) i++;
-      if (creditorList[j].value < 0.01) j++;
-    }
-
-    return {
-      selectedCurrency: debts,
-    };
   }
 
   void _showCalculationInfo({
@@ -652,14 +524,7 @@ class _SummarySectionState extends ConsumerState<_SummarySection> {
     Map<String, dynamic> debt,
     String currency,
   ) {
-    return settlements.cast<SettlementEntity?>().firstWhere(
-          (settlement) =>
-              settlement!.fromUserId == debt['from'] &&
-              settlement.toUserId == debt['to'] &&
-              settlement.currency == currency &&
-              (settlement.amount - (debt['amount'] as double)).abs() < 0.01,
-          orElse: () => null,
-        );
+    return ExpenseCalculator.findSettlement(settlements, debt, currency);
   }
 
   Future<void> _createSettlement({

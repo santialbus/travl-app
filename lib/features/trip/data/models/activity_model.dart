@@ -26,23 +26,26 @@ class ActivityModel extends ActivityEntity {
 
   factory ActivityModel.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
+    return ActivityModel.fromMap(data, id: doc.id);
+  }
 
+  factory ActivityModel.fromMap(Map<String, dynamic> data, {String? id}) {
     return ActivityModel(
-      id: doc.id,
+      id: id ?? data['id'] as String,
       tripId: data['tripId'] as String,
       dayId: data['dayId'] as String,
       title: data['title'] as String,
       type: ActivityType.fromString(data['type'] as String),
       description: data['description'] as String?,
-      time: data['time'] != null ? (data['time'] as Timestamp).toDate() : null,
+      time: _asDateTime(data['time']),
       locationName: data['locationName'] as String?,
-      latitude: (data['latitude'] as num?)?.toDouble(),
-      longitude: (data['longitude'] as num?)?.toDouble(),
+      latitude: _asDouble(data['latitude']),
+      longitude: _asDouble(data['longitude']),
       mapsUrl: data['mapsUrl'] as String?,
       isCompleted: data['isCompleted'] as bool? ?? false,
       orderIndex: data['orderIndex'] as int,
       createdBy: data['createdBy'] as String,
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      createdAt: _asDateTime(data['createdAt'])!,
       flightNumber: data['flightNumber'] as String?,
       trainNumber: data['trainNumber'] as String?,
       transportCompany: data['transportCompany'] as String?,
@@ -50,7 +53,9 @@ class ActivityModel extends ActivityEntity {
     );
   }
 
-  Map<String, dynamic> toFirestore() {
+  Map<String, dynamic> toFirestore() => toMap();
+
+  Map<String, dynamic> toMap() {
     return {
       'id': id,
       'tripId': tripId,
@@ -117,4 +122,17 @@ class ActivityModel extends ActivityEntity {
       bookingReference: bookingReference ?? this.bookingReference,
     );
   }
+}
+
+double? _asDouble(dynamic value) {
+  if (value == null) return null;
+  if (value is num) return value.toDouble();
+  return null;
+}
+
+DateTime? _asDateTime(dynamic value) {
+  if (value == null) return null;
+  if (value is Timestamp) return value.toDate();
+  if (value is DateTime) return value;
+  return null;
 }
