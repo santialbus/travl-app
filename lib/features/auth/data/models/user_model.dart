@@ -37,10 +37,15 @@ class UserModel extends UserEntity {
 
   factory UserModel.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
+    return UserModel.fromMap(data, id: doc.id);
+  }
+
+  factory UserModel.fromMap(Map<String, dynamic> data, {String? id}) {
+    final userId = id ?? data[FirebaseConstants.userIdField] as String? ?? '';
     final avatarData = data[FirebaseConstants.userAvatarField] as Map?;
 
     return UserModel(
-      id: doc.id,
+      id: userId,
       name: data[FirebaseConstants.userNameField] ?? '',
       email: data[FirebaseConstants.userEmailField] ?? '',
       photoUrl: data[FirebaseConstants.userPhotoUrlField],
@@ -51,7 +56,7 @@ class UserModel extends UserEntity {
                 (style) => style.name == avatarData['style'],
                 orElse: () => UserAvatarStyle.avataaars,
               ),
-              seed: avatarData['seed'] as String? ?? doc.id,
+              seed: avatarData['seed'] as String? ?? userId,
               backgroundColor:
                   avatarData['backgroundColor'] as String? ?? 'b6e3f4',
             ),
@@ -59,14 +64,15 @@ class UserModel extends UserEntity {
           List<String>.from(data[FirebaseConstants.userTripsOwnedField] ?? []),
       tripsJoined:
           List<String>.from(data[FirebaseConstants.userTripsJoinedField] ?? []),
-      createdAt:
-          (data[FirebaseConstants.userCreatedAtField] as Timestamp).toDate(),
+      createdAt: _asDateTime(data[FirebaseConstants.userCreatedAtField])!,
       preferredCurrency:
           data[FirebaseConstants.userPreferredCurrencyField] ?? 'EUR',
     );
   }
 
-  Map<String, dynamic> toFirestore() {
+  Map<String, dynamic> toFirestore() => toMap();
+
+  Map<String, dynamic> toMap() {
     return {
       FirebaseConstants.userIdField: id,
       FirebaseConstants.userNameField: name,
@@ -109,4 +115,11 @@ class UserModel extends UserEntity {
       preferredCurrency: preferredCurrency ?? this.preferredCurrency,
     );
   }
+}
+
+DateTime? _asDateTime(dynamic value) {
+  if (value == null) return null;
+  if (value is Timestamp) return value.toDate();
+  if (value is DateTime) return value;
+  return null;
 }

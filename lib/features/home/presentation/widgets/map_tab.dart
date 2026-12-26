@@ -9,6 +9,7 @@ import 'package:travl/core/theme/app_colors.dart';
 import 'package:travl/features/trip/domain/entities/trip_entity.dart';
 import 'package:travl/features/trip/presentation/providers/trip_provider.dart';
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/utils/date_utils.dart';
 import 'dart:ui' as ui;
 
 class MapTab extends ConsumerStatefulWidget {
@@ -753,11 +754,11 @@ class _TripMarker extends StatelessWidget {
   Color _markerColor() {
     final now = DateTime.now();
 
-    if (trip.startDate.isBefore(now) && trip.endDate.isAfter(now)) {
+    if (AppDateUtils.isTripOngoing(trip.startDate, trip.endDate, now)) {
       return AppColors.primary;
     }
 
-    if (trip.startDate.isAfter(now)) {
+    if (AppDateUtils.isTripUpcoming(trip.startDate, now)) {
       return AppColors.success;
     }
 
@@ -907,7 +908,7 @@ class _TripPreviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('dd MMM');
+    final dateFormat = DateFormat('dd MMM', Intl.getCurrentLocale());
 
     return Material(
       color: Colors.transparent,

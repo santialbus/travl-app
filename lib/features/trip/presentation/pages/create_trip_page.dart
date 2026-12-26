@@ -150,7 +150,11 @@ class _CreateTripPageState extends ConsumerState<CreateTripPage> {
                   hintText: context.tr('trip_name_hint'),
                   prefixIcon: Icon(Icons.luggage),
                 ),
-                validator: Validators.tripName,
+                validator: (value) => Validators.tripName(
+                  value,
+                  requiredMessage: context.tr('trip_name_required'),
+                  tooLongMessage: context.tr('trip_name_too_long'),
+                ),
                 textCapitalization: TextCapitalization.words,
               ),
 
@@ -164,7 +168,11 @@ class _CreateTripPageState extends ConsumerState<CreateTripPage> {
                   hintText: context.tr('destination_hint'),
                   prefixIcon: Icon(Icons.location_on),
                 ),
-                validator: Validators.destination,
+                validator: (value) => Validators.destination(
+                  value,
+                  requiredMessage: context.tr('destination_required'),
+                  tooLongMessage: context.tr('destination_too_long'),
+                ),
                 textCapitalization: TextCapitalization.words,
               ),
 

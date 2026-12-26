@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_utils.dart';
@@ -29,35 +30,65 @@ class TripDashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tripAsync = ref.watch(tripStreamProvider(tripId));
+    final authAsync = ref.watch(authStateProvider);
 
     return tripAsync.when(
-      data: (trip) => _TripDashboardContent(trip: trip, isReadOnly: isReadOnly),
-      loading: () => Scaffold(
-        ///backgroundColor: AppColors.backgroundDark,
+      data: (trip) {
+        return authAsync.when(
+          data: (user) {
+            if (user == null || !trip.isMember(user.id)) {
+              return _TripAccessError(
+                message: context.tr('trip_access_denied'),
+              );
+            }
+
+            return _TripDashboardContent(trip: trip, isReadOnly: isReadOnly);
+          },
+          loading: () => const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          ),
+          error: (_, __) => _TripAccessError(
+            message: context.tr('failed_to_load_trip'),
+          ),
+        );
+      },
+      loading: () => const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       ),
-      error: (error, stack) => Scaffold(
-        //backgroundColor: AppColors.backgroundDark,
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.go('/home'),
-          ),
+      error: (error, stack) => _TripAccessError(
+        message: context.tr('failed_to_load_trip'),
+      ),
+    );
+  }
+}
+
+class _TripAccessError extends StatelessWidget {
+  final String message;
+
+  const _TripAccessError({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/home'),
         ),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 64, color: AppColors.error),
-              const SizedBox(height: 16),
-              Text(context.tr('failed_to_load_trip'), style: AppTextStyles.h4),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: () => context.go('/home'),
-                child: Text(context.tr('go_back')),
-              ),
-            ],
-          ),
+      ),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 64, color: AppColors.error),
+            const SizedBox(height: 16),
+            Text(message, style: AppTextStyles.h4, textAlign: TextAlign.center),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () => context.go('/home'),
+              child: Text(context.tr('go_back')),
+            ),
+          ],
         ),
       ),
     );
@@ -134,11 +165,11 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(effectiveLanguageCodeProvider);
     final trip =
         ref.watch(tripStreamProvider(widget.trip.id)).value ?? widget.trip;
-    final isOngoing = trip.startDate.isBefore(DateTime.now()) &&
-        trip.endDate.isAfter(DateTime.now());
-    final isUpcoming = trip.startDate.isAfter(DateTime.now());
+    final isOngoing = AppDateUtils.isTripOngoing(trip.startDate, trip.endDate);
+    final isUpcoming = AppDateUtils.isTripUpcoming(trip.startDate);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -186,14 +217,15 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
                       ),
                       onPressed: () => _showMembersSheet(context, widget.trip),
                     ),
-                    IconButton(
-                      icon: Icon(
-                        Icons.ios_share_outlined,
-                        color: AppColors.textSecondary(context),
+                    if (ref.watch(canInviteMembersProvider(trip.id)))
+                      IconButton(
+                        icon: Icon(
+                          Icons.ios_share_outlined,
+                          color: AppColors.textSecondary(context),
+                        ),
+                        onPressed: () =>
+                            _showInviteSheet(context, widget.trip.inviteCode),
                       ),
-                      onPressed: () =>
-                          _showInviteSheet(context, widget.trip.inviteCode),
-                    ),
                   ],
                   const SizedBox(width: 4),
                 ],
@@ -293,7 +325,7 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
-                              '${trip.numberOfDays} ${context.tr('days')}',
+                              '${trip.numberOfDays} ${trip.numberOfDays == 1 ? context.tr('trip_day') : context.tr('trip_days')}',
                               style: AppTextStyles.labelSmall.copyWith(
                                 color: AppColors.textSecondary(context),
                               ),
@@ -308,7 +340,7 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            '${trip.members.length} ${context.tr('members')}',
+                            '${trip.members.length} ${trip.members.length == 1 ? context.tr('trip_member') : context.tr('trip_members')}',
                             style: AppTextStyles.bodySmall,
                           ),
                         ],
@@ -531,20 +563,21 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
                         ),
                       )),
 
-                  const SizedBox(height: 16),
-
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        _showInviteSheet(context, tripData.inviteCode);
-                      },
-                      icon: const Icon(Icons.person_add_outlined),
-                      label: Text(context.tr('invite_someone')),
+                  if (ref.watch(canInviteMembersProvider(trip.id))) ...[
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.pop(context);
+                          _showInviteSheet(context, tripData.inviteCode);
+                        },
+                        icon: const Icon(Icons.person_add_outlined),
+                        label: Text(context.tr('invite_someone')),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -631,6 +664,7 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
                 data: inviteCode,
                 version: QrVersions.auto,
                 size: 160,
+                semanticsLabel: context.tr('invite_qr_label'),
               ),
             ),
 

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/utils/invite_code_generator.dart';
 import '../../../trip/presentation/providers/trip_provider.dart';
 
 class QrScannerPage extends ConsumerStatefulWidget {
@@ -27,20 +28,22 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
   bool _isDetected = false;
 
   String? _extractInviteCode(String raw) {
-    if (raw.startsWith('TRVL-')) return raw;
+    final value = raw.trim();
+    if (value.toUpperCase().startsWith('TRVL-')) return value;
 
-    final uri = Uri.tryParse(raw);
+    final uri = Uri.tryParse(value);
     if (uri != null) {
       for (final segment in uri.pathSegments) {
-        if (segment.startsWith('TRVL-')) return segment;
+        if (segment.toUpperCase().startsWith('TRVL-')) return segment;
       }
       final queryCode = uri.queryParameters['code'];
-      if (queryCode != null && queryCode.startsWith('TRVL-')) {
+      if (queryCode != null && queryCode.toUpperCase().startsWith('TRVL-')) {
         return queryCode;
       }
     }
 
-    final match = RegExp(r'TRVL-[A-Za-z0-9]+').firstMatch(raw);
+    final match =
+        RegExp(r'TRVL-[A-Za-z0-9]+', caseSensitive: false).firstMatch(value);
     return match?.group(0);
   }
 
@@ -54,9 +57,25 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
     setState(() => _isDetected = true);
     HapticFeedback.heavyImpact();
 
+    final formattedCode = InviteCodeGenerator.format(code);
+
+    if (!InviteCodeGenerator.isValid(formattedCode)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr('invalid_invite_code')),
+          backgroundColor: Colors.red,
+        ),
+      );
+      setState(() {
+        _isScanning = false;
+        _isDetected = false;
+      });
+      return;
+    }
+
     final trip = await ref
         .read(tripControllerProvider.notifier)
-        .joinTripByCode(code, widget.userId);
+        .joinTripByCode(formattedCode, widget.userId);
 
     if (!mounted) return;
 
@@ -66,7 +85,7 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
           content: Text(
             context.tr(
               'joined_trip',
-              params: {'id': trip.id},
+              params: {'name': trip.name},
             ),
           ),
         ),

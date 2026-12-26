@@ -260,29 +260,110 @@ class TripRemoteDataSource {
   // Delete trip
   Future<void> deleteTrip(String tripId) async {
     try {
-      final batch = _firestore.batch();
-
-      // Delete trip
-      batch.delete(_firestore
+      final tripRef = _firestore
           .collection(FirebaseConstants.tripsCollection)
-          .doc(tripId));
+          .doc(tripId);
+      final tripDoc = await tripRef.get();
 
-      // Delete days
-      final daysSnapshot = await _firestore
-          .collection(FirebaseConstants.daysCollection)
-          .where('tripId', isEqualTo: tripId)
-          .get();
-
-      for (var doc in daysSnapshot.docs) {
-        batch.delete(doc.reference);
+      if (!tripDoc.exists) {
+        throw Exception('Trip not found');
       }
 
-      await batch.commit();
+      final trip = TripModel.fromFirestore(tripDoc);
+      final userIds = <String>{
+        trip.ownerId,
+        ...trip.members.map((member) => member.userId),
+      };
+
+      final refsToDelete = <DocumentReference>[
+        tripRef,
+        ...await _documentRefsForTrip(
+          FirebaseConstants.daysCollection,
+          tripId,
+        ),
+        ...await _documentRefsForTrip(
+          FirebaseConstants.activitiesCollection,
+          tripId,
+        ),
+        ...await _documentRefsForTrip(
+          FirebaseConstants.expensesCollection,
+          tripId,
+        ),
+        ...await _documentRefsForTrip(
+          FirebaseConstants.checklistCollection,
+          tripId,
+        ),
+        ...await _documentRefsForTrip(
+          FirebaseConstants.settlementsCollection,
+          tripId,
+        ),
+      ];
+
+      await _commitDeletes(refsToDelete);
+      await _removeTripReferencesFromUsers(tripId, userIds);
     } catch (e) {
       throw Exception('Failed to delete trip: $e');
     }
   }
 
+  Future<List<DocumentReference>> _documentRefsForTrip(
+    String collection,
+    String tripId,
+  ) async {
+    final snapshot = await _firestore
+        .collection(collection)
+        .where('tripId', isEqualTo: tripId)
+        .get();
+
+    return snapshot.docs.map((doc) => doc.reference).toList();
+  }
+
+  Future<void> _commitDeletes(List<DocumentReference> refs) async {
+    const chunkSize = 450;
+
+    for (var i = 0; i < refs.length; i += chunkSize) {
+      final batch = _firestore.batch();
+      final chunk = refs.skip(i).take(chunkSize);
+
+      for (final ref in chunk) {
+        batch.delete(ref);
+      }
+
+      await batch.commit();
+    }
+  }
+
+  Future<void> _removeTripReferencesFromUsers(
+    String tripId,
+    Set<String> userIds,
+  ) async {
+    const chunkSize = 450;
+    final ids = userIds.toList();
+
+    for (var i = 0; i < ids.length; i += chunkSize) {
+      final batch = _firestore.batch();
+      final chunk = ids.skip(i).take(chunkSize);
+
+      for (final userId in chunk) {
+        final userRef =
+            _firestore.collection(FirebaseConstants.usersCollection).doc(userId);
+        final userDoc = await userRef.get();
+        if (!userDoc.exists) continue;
+
+        batch.update(
+          userRef,
+          {
+            FirebaseConstants.userTripsOwnedField:
+                FieldValue.arrayRemove([tripId]),
+            FirebaseConstants.userTripsJoinedField:
+                FieldValue.arrayRemove([tripId]),
+          },
+        );
+      }
+
+      await batch.commit();
+    }
+  }
 
   Future<void> leaveTrip(String tripId, String userId) async {
     try {
@@ -293,36 +374,39 @@ class TripRemoteDataSource {
 
       if (!tripDoc.exists) throw Exception('Trip not found');
 
+      final trip = TripModel.fromFirestore(tripDoc);
+
+      if (trip.ownerId == userId || trip.isOwner(userId)) {
+        throw Exception('The host cannot leave the trip');
+      }
+
       final data = tripDoc.data()!;
       final members = List<Map<String, dynamic>>.from(
         (data[FirebaseConstants.tripMembersField] as List).map(
-              (m) => Map<String, dynamic>.from(m),
+          (m) => Map<String, dynamic>.from(m),
         ),
       );
 
-      // Remove user from members
       members.removeWhere((m) => m['userId'] == userId);
 
       final batch = _firestore.batch();
 
-      // Update trip members
       batch.update(
         _firestore.collection(FirebaseConstants.tripsCollection).doc(tripId),
         {FirebaseConstants.tripMembersField: members},
       );
 
-      // Remove trip from user's tripsJoined
       batch.update(
         _firestore.collection(FirebaseConstants.usersCollection).doc(userId),
         {
           FirebaseConstants.userTripsJoinedField:
-          FieldValue.arrayRemove([tripId]),
+              FieldValue.arrayRemove([tripId]),
         },
       );
 
       await batch.commit();
     } catch (e) {
-      throw Exception('Failed to leave trip: \$e');
+      throw Exception('Failed to leave trip: $e');
     }
   }
   Future<void> updateMemberRole({

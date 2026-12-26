@@ -15,19 +15,24 @@ class ChecklistItemModel extends ChecklistItemEntity {
 
   factory ChecklistItemModel.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
+    return ChecklistItemModel.fromMap(data, id: doc.id);
+  }
 
+  factory ChecklistItemModel.fromMap(Map<String, dynamic> data, {String? id}) {
     return ChecklistItemModel(
-      id: doc.id,
+      id: id ?? data['id'] as String,
       tripId: data['tripId'] as String,
       title: data['title'] as String,
       isDone: data['isDone'] as bool? ?? false,
       type: ChecklistType.fromString(data['type'] as String),
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
+      createdAt: _asDateTime(data['createdAt'])!,
       assignedTo: data['assignedTo'] as String?,
     );
   }
 
-  Map<String, dynamic> toFirestore() {
+  Map<String, dynamic> toFirestore() => toMap();
+
+  Map<String, dynamic> toMap() {
     return {
       'id': id,
       'tripId': tripId,
@@ -58,4 +63,11 @@ class ChecklistItemModel extends ChecklistItemEntity {
       assignedTo: assignedTo ?? this.assignedTo,
     );
   }
+}
+
+DateTime? _asDateTime(dynamic value) {
+  if (value == null) return null;
+  if (value is Timestamp) return value.toDate();
+  if (value is DateTime) return value;
+  return null;
 }

@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 import '../models/activity_model.dart';
 import '../../domain/entities/activity_entity.dart';
 import '../../../../core/constants/firebase_constants.dart';
+import '../../../../core/utils/maps_urls.dart';
 
 class ActivityRemoteDataSource {
   final FirebaseFirestore _firestore;
@@ -69,14 +70,17 @@ class ActivityRemoteDataSource {
 
       final orderIndex = existingActivities.docs.length;
 
-      String? mapsUrl;
-      if (latitude != null && longitude != null) {
-        mapsUrl =
-            'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude';
-      } else if (locationName != null && locationName.isNotEmpty) {
-        mapsUrl =
-            'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(locationName)}';
-      }
+      final mapsUrl = MapsUrls.hasMapTarget(
+        locationName: locationName,
+        latitude: latitude,
+        longitude: longitude,
+      )
+          ? MapsUrls.googleMapsSearch(
+              query: locationName,
+              latitude: latitude,
+              longitude: longitude,
+            )
+          : null;
 
       final activity = ActivityModel(
         id: activityId,
@@ -125,21 +129,39 @@ class ActivityRemoteDataSource {
     String? bookingReference,
   }) async {
     try {
-      String? mapsUrl;
-      if (locationName != null && locationName.isNotEmpty) {
-        mapsUrl =
-            'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(locationName)}';
+      final activityRef = _firestore
+          .collection(FirebaseConstants.activitiesCollection)
+          .doc(activityId);
+      final activityDoc = await activityRef.get();
+
+      if (!activityDoc.exists) {
+        throw Exception('Activity not found');
       }
 
-      await _firestore
-          .collection(FirebaseConstants.activitiesCollection)
-          .doc(activityId)
-          .update({
+      final existing = ActivityModel.fromFirestore(activityDoc);
+      final latitude = existing.latitude;
+      final longitude = existing.longitude;
+
+      final mapsUrl = MapsUrls.hasMapTarget(
+        locationName: locationName,
+        latitude: latitude,
+        longitude: longitude,
+      )
+          ? MapsUrls.googleMapsSearch(
+              query: locationName,
+              latitude: latitude,
+              longitude: longitude,
+            )
+          : null;
+
+      await activityRef.update({
         'title': title,
         'type': type.value,
         'description': description,
         'time': time != null ? Timestamp.fromDate(time) : null,
         'locationName': locationName,
+        'latitude': latitude,
+        'longitude': longitude,
         'mapsUrl': mapsUrl,
         'flightNumber': flightNumber,
         'trainNumber': trainNumber,

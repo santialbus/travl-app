@@ -19,24 +19,29 @@ class TripModel extends TripEntity {
 
   factory TripModel.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
+    return TripModel.fromMap(data, id: doc.id);
+  }
 
+  factory TripModel.fromMap(Map<String, dynamic> data, {String? id}) {
     return TripModel(
-      id: doc.id,
+      id: id ?? data[FirebaseConstants.tripIdField] as String,
       name: data[FirebaseConstants.tripNameField] as String,
       destination: data[FirebaseConstants.tripDestinationField] as String,
-      startDate: (data[FirebaseConstants.tripStartDateField] as Timestamp).toDate(),
-      endDate: (data[FirebaseConstants.tripEndDateField] as Timestamp).toDate(),
+      startDate: _asDateTime(data[FirebaseConstants.tripStartDateField])!,
+      endDate: _asDateTime(data[FirebaseConstants.tripEndDateField])!,
       ownerId: data[FirebaseConstants.tripOwnerIdField] as String,
       members: (data[FirebaseConstants.tripMembersField] as List)
-          .map((m) => MemberModel.fromMap(m as Map<String, dynamic>))
+          .map((m) => MemberModel.fromMap(Map<String, dynamic>.from(m as Map)))
           .toList(),
       inviteCode: data[FirebaseConstants.tripInviteCodeField] as String,
       coverImage: data[FirebaseConstants.tripCoverImageField] as String?,
-      createdAt: (data[FirebaseConstants.tripCreatedAtField] as Timestamp).toDate(),
+      createdAt: _asDateTime(data[FirebaseConstants.tripCreatedAtField])!,
     );
   }
 
-  Map<String, dynamic> toFirestore() {
+  Map<String, dynamic> toFirestore() => toMap();
+
+  Map<String, dynamic> toMap() {
     return {
       FirebaseConstants.tripIdField: id,
       FirebaseConstants.tripNameField: name,
@@ -78,4 +83,11 @@ class TripModel extends TripEntity {
       createdAt: createdAt ?? this.createdAt,
     );
   }
+}
+
+DateTime? _asDateTime(dynamic value) {
+  if (value == null) return null;
+  if (value is Timestamp) return value.toDate();
+  if (value is DateTime) return value;
+  return null;
 }

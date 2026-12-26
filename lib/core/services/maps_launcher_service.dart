@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:map_launcher/map_launcher.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../localization/app_strings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
+import '../utils/maps_urls.dart';
 import 'maps_preference_service.dart';
 
 class MapsLauncherService {
@@ -17,29 +19,48 @@ class MapsLauncherService {
     double? latitude,
     double? longitude,
   }) async {
-    // Verificar preferencia guardada
-    final preference = await MapsPreferenceService.getPreference();
-
-    if (preference != null) {
-      // Ya tiene preferencia — abrir directamente
-      await _launchWithPreference(
-        preference: preference,
-        title: title,
+    // En web no hay apps nativas ni esquema geo:. Abrir Google Maps en una
+    // pestaña nueva sin pasar por canLaunchUrl ni por MapLauncher.
+    if (kIsWeb) {
+      await launchGoogleMapsUrl(
         query: query,
         latitude: latitude,
         longitude: longitude,
       );
-    } else {
-      // Primera vez — mostrar picker
-      if (context.mounted) {
-        await _showMapPicker(
-          context: context,
+      return;
+    }
+
+    try {
+      // Verificar preferencia guardada
+      final preference = await MapsPreferenceService.getPreference();
+
+      if (preference != null) {
+        // Ya tiene preferencia — abrir directamente
+        await _launchWithPreference(
+          preference: preference,
           title: title,
           query: query,
           latitude: latitude,
           longitude: longitude,
         );
+      } else {
+        // Primera vez — mostrar picker
+        if (context.mounted) {
+          await _showMapPicker(
+            context: context,
+            title: title,
+            query: query,
+            latitude: latitude,
+            longitude: longitude,
+          );
+        }
       }
+    } catch (_) {
+      await launchGoogleMapsUrl(
+        query: query,
+        latitude: latitude,
+        longitude: longitude,
+      );
     }
   }
 
@@ -54,7 +75,11 @@ class MapsLauncherService {
       final availableMaps = await MapLauncher.installedMaps;
 
       if (availableMaps.isEmpty) {
-        await _launchUrl(query, latitude, longitude);
+        await launchGoogleMapsUrl(
+          query: query,
+          latitude: latitude,
+          longitude: longitude,
+        );
         return;
       }
 
@@ -63,24 +88,28 @@ class MapsLauncherService {
       switch (preference) {
         case MapApp.googleMaps:
           selectedMap = availableMaps.firstWhere(
-                (m) => m.mapType == MapType.google,
+            (m) => m.mapType == MapType.google,
             orElse: () => availableMaps.first,
           );
           break;
         case MapApp.appleMaps:
           selectedMap = availableMaps.firstWhere(
-                (m) => m.mapType == MapType.apple,
+            (m) => m.mapType == MapType.apple,
             orElse: () => availableMaps.first,
           );
           break;
         case MapApp.waze:
           selectedMap = availableMaps.firstWhere(
-                (m) => m.mapType == MapType.waze,
+            (m) => m.mapType == MapType.waze,
             orElse: () => availableMaps.first,
           );
           break;
         case MapApp.systemDefault:
-          await _launchUrl(query, latitude, longitude);
+          await launchGoogleMapsUrl(
+            query: query,
+            latitude: latitude,
+            longitude: longitude,
+          );
           return;
       }
 
@@ -96,7 +125,11 @@ class MapsLauncherService {
         );
       }
     } catch (e) {
-      await _launchUrl(query, latitude, longitude);
+      await launchGoogleMapsUrl(
+        query: query,
+        latitude: latitude,
+        longitude: longitude,
+      );
     }
   }
 
@@ -107,7 +140,26 @@ class MapsLauncherService {
     double? latitude,
     double? longitude,
   }) async {
-    final availableMaps = await MapLauncher.installedMaps;
+    List<AvailableMap> availableMaps = const [];
+    try {
+      availableMaps = await MapLauncher.installedMaps;
+    } catch (_) {
+      await launchGoogleMapsUrl(
+        query: query,
+        latitude: latitude,
+        longitude: longitude,
+      );
+      return;
+    }
+
+    if (availableMaps.isEmpty) {
+      await launchGoogleMapsUrl(
+        query: query,
+        latitude: latitude,
+        longitude: longitude,
+      );
+      return;
+    }
 
     if (!context.mounted) return;
 
@@ -127,19 +179,23 @@ class MapsLauncherService {
     );
   }
 
-  static Future<void> _launchUrl(
-      String query,
-      double? latitude,
-      double? longitude,
-      ) async {
-    final url = latitude != null && longitude != null
-        ? 'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude'
-        : 'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(query)}';
-
-    // Usar url_launcher como fallback
+  /// Opens the Google Maps search URL in an external app or a new browser tab.
+  static Future<void> launchGoogleMapsUrl({
+    required String query,
+    double? latitude,
+    double? longitude,
+  }) async {
+    final url = MapsUrls.googleMapsSearch(
+      query: query,
+      latitude: latitude,
+      longitude: longitude,
+    );
     final uri = Uri.parse(url);
-    // ignore: deprecated_member_use
-    await launchUrl(uri);
+    await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+      webOnlyWindowName: '_blank',
+    );
   }
 }
 
@@ -193,35 +249,43 @@ class _MapPickerSheet extends StatelessWidget {
 
           // Available maps
           ...availableMaps.map((map) => _MapOption(
-            map: map,
-            onTap: () async {
-              // Guardar preferencia
-              MapApp preference = MapApp.systemDefault;
-              if (map.mapType == MapType.google) {
-                preference = MapApp.googleMaps;
-              } else if (map.mapType == MapType.apple) {
-                preference = MapApp.appleMaps;
-              } else if (map.mapType == MapType.waze) {
-                preference = MapApp.waze;
-              }
+                map: map,
+                onTap: () async {
+                  // Guardar preferencia
+                  MapApp preference = MapApp.systemDefault;
+                  if (map.mapType == MapType.google) {
+                    preference = MapApp.googleMaps;
+                  } else if (map.mapType == MapType.apple) {
+                    preference = MapApp.appleMaps;
+                  } else if (map.mapType == MapType.waze) {
+                    preference = MapApp.waze;
+                  }
 
-              await MapsPreferenceService.savePreference(preference);
-              Navigator.pop(context);
+                  await MapsPreferenceService.savePreference(preference);
+                  if (context.mounted) Navigator.pop(context);
 
-              // Abrir el mapa
-              if (latitude != null && longitude != null) {
-                await map.showMarker(
-                  coords: Coords(latitude!, longitude!),
-                  title: title,
-                );
-              } else {
-                await map.showMarker(
-                  coords: Coords(0, 0),
-                  title: query,
-                );
-              }
-            },
-          )),
+                  // Abrir el mapa
+                  try {
+                    if (latitude != null && longitude != null) {
+                      await map.showMarker(
+                        coords: Coords(latitude!, longitude!),
+                        title: title,
+                      );
+                    } else {
+                      await map.showMarker(
+                        coords: Coords(0, 0),
+                        title: query,
+                      );
+                    }
+                  } catch (_) {
+                    await MapsLauncherService.launchGoogleMapsUrl(
+                      query: query,
+                      latitude: latitude,
+                      longitude: longitude,
+                    );
+                  }
+                },
+              )),
 
           const SizedBox(height: 12),
 
