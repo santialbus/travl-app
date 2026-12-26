@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../core/constants/route_constants.dart';
+import '../../../core/localization/app_strings.dart';
 
 class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
@@ -98,7 +99,7 @@ class _SplashPageState extends ConsumerState<SplashPage>
 
               // Tagline
               Text(
-                'PLAN IT. SHARE IT. LIVE IT.',
+                ref.tr('splash_tagline'),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.4),
                   fontSize: 11,

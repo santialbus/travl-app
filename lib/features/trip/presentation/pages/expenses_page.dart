@@ -82,7 +82,9 @@ class _ExpensesContent extends ConsumerWidget {
 
     for (final expense in expenses) {
       final dateKey =
-          DateFormat('MMM dd').format(expense.createdAt).toUpperCase();
+          DateFormat('MMM dd', Intl.getCurrentLocale())
+              .format(expense.createdAt)
+              .toUpperCase();
 
       grouped.putIfAbsent(dateKey, () => []).add(expense);
     }
@@ -693,18 +695,6 @@ class _SummarySectionState extends ConsumerState<_SummarySection> {
           targetCurrency: selectedCurrency,
         ),
       ),
-    );
-
-    ratesAsync.when(
-      data: (rates) {
-        print('Currency rates received: $rates');
-      },
-      loading: () {
-        print('Currency rates loading...');
-      },
-      error: (error, stackTrace) {
-        print('Currency rates error: $error');
-      },
     );
 
     final convertedBalances = <String, double>{};

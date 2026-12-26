@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/app_theme.dart';
 import 'core/routes/app_router.dart';
 import 'core/constants/route_constants.dart';
+import 'core/providers/locale_provider.dart';
 import 'core/providers/theme_provider.dart';
 import 'features/notifications/data/services/local_notification_service.dart';
 
@@ -47,6 +48,8 @@ class _TravlAppState extends ConsumerState<TravlApp> {
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final languageCode = ref.watch(effectiveLanguageCodeProvider);
+    syncAppDateLocale(languageCode);
 
     return MaterialApp.router(
       title: 'Travl',

@@ -93,7 +93,7 @@ class _NotificationCard extends ConsumerWidget {
   }
 
   String _formatDate(DateTime date) {
-    return DateFormat('dd/MM/yyyy · HH:mm').format(date);
+    return DateFormat('dd/MM/yyyy · HH:mm', Intl.getCurrentLocale()).format(date);
   }
 
   String _getTitle(WidgetRef ref) {

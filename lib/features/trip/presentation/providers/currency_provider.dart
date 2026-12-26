@@ -24,10 +24,6 @@ final currencyRatesProvider =
   (ref, params) async {
     final useCase = ref.watch(getExchangeRateUseCaseProvider);
 
-    print(
-      'CurrencyRatesProvider: ${params.sourceCurrencies} -> ${params.targetCurrency}',
-    );
-
     final rates = <String, double>{};
 
     for (final currency in params.sourceCurrencies) {
@@ -36,14 +32,8 @@ final currencyRatesProvider =
         targetCurrency: params.targetCurrency,
       );
 
-      print(
-        'CurrencyRatesProvider rate: $currency -> ${params.targetCurrency} = $rate',
-      );
-
       rates[currency] = rate;
     }
-
-    print('CurrencyRatesProvider final rates: $rates');
 
     return rates;
   },

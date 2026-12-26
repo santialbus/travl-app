@@ -3,25 +3,51 @@ import 'package:intl/intl.dart';
 class AppDateUtils {
   AppDateUtils._();
 
+  static String get _locale => Intl.getCurrentLocale();
+
+  static DateFormat _format(String pattern) => DateFormat(pattern, _locale);
+
   /// Format date as "Jan 15, 2024"
   static String formatDate(DateTime date) {
-    return DateFormat('MMM dd, yyyy').format(date);
+    return _format('MMM dd, yyyy').format(date);
   }
 
   /// Format time as "14:30"
   static String formatTime(DateTime time) {
-    return DateFormat('HH:mm').format(time);
+    return _format('HH:mm').format(time);
   }
 
   /// Format datetime as "Jan 15, 2024 14:30"
   static String formatDateTime(DateTime dateTime) {
-    return DateFormat('MMM dd, yyyy HH:mm').format(dateTime);
+    return _format('MMM dd, yyyy HH:mm').format(dateTime);
+  }
+
+  /// Date without time, used for trip status comparisons.
+  static DateTime dateOnly(DateTime date) {
+    return DateTime(date.year, date.month, date.day);
+  }
+
+  static bool isTripOngoing(
+    DateTime start,
+    DateTime end, [
+    DateTime? now,
+  ]) {
+    final today = dateOnly(now ?? DateTime.now());
+    return !today.isBefore(dateOnly(start)) && !today.isAfter(dateOnly(end));
+  }
+
+  static bool isTripUpcoming(DateTime start, [DateTime? now]) {
+    return dateOnly(start).isAfter(dateOnly(now ?? DateTime.now()));
+  }
+
+  static bool isTripEnded(DateTime end, [DateTime? now]) {
+    return dateOnly(end).isBefore(dateOnly(now ?? DateTime.now()));
   }
 
   /// Get number of days between two dates
   static int daysBetween(DateTime start, DateTime end) {
-    final startDate = DateTime(start.year, start.month, start.day);
-    final endDate = DateTime(end.year, end.month, end.day);
+    final startDate = dateOnly(start);
+    final endDate = dateOnly(end);
     return endDate.difference(startDate).inDays + 1;
   }
 
@@ -50,11 +76,11 @@ class AppDateUtils {
   /// Format date range as "Jan 15 - 20, 2024"
   static String formatDateRange(DateTime start, DateTime end) {
     if (start.year == end.year && start.month == end.month) {
-      return '${DateFormat('MMM dd').format(start)} - ${DateFormat('dd, yyyy').format(end)}';
+      return '${_format('MMM dd').format(start)} - ${_format('dd, yyyy').format(end)}';
     } else if (start.year == end.year) {
-      return '${DateFormat('MMM dd').format(start)} - ${DateFormat('MMM dd, yyyy').format(end)}';
+      return '${_format('MMM dd').format(start)} - ${_format('MMM dd, yyyy').format(end)}';
     } else {
-      return '${DateFormat('MMM dd, yyyy').format(start)} - ${DateFormat('MMM dd, yyyy').format(end)}';
+      return '${_format('MMM dd, yyyy').format(start)} - ${_format('MMM dd, yyyy').format(end)}';
     }
   }
 }
