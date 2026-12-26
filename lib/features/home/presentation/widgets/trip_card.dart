@@ -72,7 +72,7 @@ class TripCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      '${trip.numberOfDays} ${context.tr('trip_days')}',
+                      '${trip.numberOfDays} ${trip.numberOfDays == 1 ? context.tr('trip_day') : context.tr('trip_days')}',
                       style: AppTextStyles.labelSmall.copyWith(
                         color: AppColors.primary,
                       ),

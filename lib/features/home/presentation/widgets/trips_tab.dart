@@ -11,6 +11,7 @@ import '../../../../core/constants/route_constants.dart';
 import '../../../../core/widgets/offline_indicator.dart';
 import '../../../../core/widgets/pulsing_dot.dart';
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../trip/presentation/providers/trip_provider.dart';
@@ -25,6 +26,7 @@ class TripsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(effectiveLanguageCodeProvider);
     final tripsAsync = ref.watch(userTripsProvider(userId));
     final authAsync = ref.watch(authStateProvider);
     final notifications = ref.watch(notificationControllerProvider(userId));
@@ -699,7 +701,7 @@ class _TripCardContentState extends State<_TripCardContent>
                     ),
                     const Spacer(),
                     Text(
-                      '${widget.trip.numberOfDays} days',
+                      '${widget.trip.numberOfDays} ${widget.trip.numberOfDays == 1 ? context.tr('trip_day') : context.tr('trip_days')}',
                       style: AppTextStyles.labelSmall.copyWith(
                         color: widget.isArchived
                             ? AppColors.textTertiary(context)

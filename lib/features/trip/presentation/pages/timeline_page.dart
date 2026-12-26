@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../providers/trip_provider.dart';
@@ -21,6 +22,7 @@ class TimelinePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(effectiveLanguageCodeProvider);
     final daysAsync = ref.watch(tripDaysProvider(tripId));
     final activitiesAsync = ref.watch(tripActivitiesProvider(tripId));
 
