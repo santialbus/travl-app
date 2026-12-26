@@ -7,6 +7,7 @@ import 'package:native_liquid_glass/native_liquid_glass.dart';
 import 'package:travl/features/notifications/presentation/providers/notification_provider.dart';
 
 import '../../../../core/localization/app_strings.dart';
+import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -61,6 +62,7 @@ class _HomeContentState extends ConsumerState<_HomeContent> {
   @override
   Widget build(BuildContext context) {
     ref.watch(notificationControllerProvider(widget.userId));
+    ref.watch(effectiveLanguageCodeProvider);
 
     final tabs = [
       TripsTab(userId: widget.userId),
@@ -122,7 +124,7 @@ class _HomeContentState extends ConsumerState<_HomeContent> {
 // Bottom Navigation: Native Liquid Glass on iOS 26+
 // Flutter glass fallback on older iOS, Android and Web.
 
-class _BottomNav extends StatefulWidget {
+class _BottomNav extends ConsumerWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
@@ -132,42 +134,32 @@ class _BottomNav extends StatefulWidget {
   });
 
   @override
-  State<_BottomNav> createState() => _BottomNavState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(effectiveLanguageCodeProvider);
 
-class _BottomNavState extends State<_BottomNav> {
-  late List<LiquidGlassTabItem> _nativeItems;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-
-    _nativeItems = [
+    final nativeItems = [
       LiquidGlassTabItem(
-        label: context.tr('trips_tab'),
+        label: ref.tr('trips_tab'),
         icon: NativeLiquidGlassIcon.iconData(Icons.luggage_outlined),
         selectedIcon: NativeLiquidGlassIcon.iconData(Icons.luggage),
       ),
       LiquidGlassTabItem(
-        label: context.tr('map_tab'),
+        label: ref.tr('map_tab'),
         icon: NativeLiquidGlassIcon.iconData(Icons.map_outlined),
         selectedIcon: NativeLiquidGlassIcon.iconData(Icons.map),
       ),
       LiquidGlassTabItem(
-        label: context.tr('profile_tab'),
+        label: ref.tr('profile_tab'),
         icon: NativeLiquidGlassIcon.iconData(Icons.person_outline),
         selectedIcon: NativeLiquidGlassIcon.iconData(Icons.person),
       ),
     ];
-  }
 
-  @override
-  Widget build(BuildContext context) {
     if (NativeLiquidGlassUtils.supportsLiquidGlass) {
       return LiquidGlassTabBar(
-        items: _nativeItems,
-        currentIndex: widget.currentIndex,
-        onTabSelected: widget.onTap,
+        items: nativeItems,
+        currentIndex: currentIndex,
+        onTabSelected: onTap,
         height: 72,
         iconSize: 22,
         showLabels: true,
@@ -273,11 +265,11 @@ class _BottomNavState extends State<_BottomNav> {
                           child: _NavItem(
                             icon: Icons.luggage_outlined,
                             activeIcon: Icons.luggage,
-                            label: context.tr('trips_tab'),
-                            isActive: widget.currentIndex == 0,
+                            label: ref.tr('trips_tab'),
+                            isActive: currentIndex == 0,
                             activeColor: activeColor,
                             inactiveColor: inactiveColor,
-                            onTap: () => widget.onTap(0),
+                            onTap: () => onTap(0),
                             isDark: isDark,
                           ),
                         ),
@@ -285,11 +277,11 @@ class _BottomNavState extends State<_BottomNav> {
                           child: _NavItem(
                             icon: Icons.map_outlined,
                             activeIcon: Icons.map,
-                            label: context.tr('map_tab'),
-                            isActive: widget.currentIndex == 1,
+                            label: ref.tr('map_tab'),
+                            isActive: currentIndex == 1,
                             activeColor: activeColor,
                             inactiveColor: inactiveColor,
-                            onTap: () => widget.onTap(1),
+                            onTap: () => onTap(1),
                             isDark: isDark,
                           ),
                         ),
@@ -297,11 +289,11 @@ class _BottomNavState extends State<_BottomNav> {
                           child: _NavItem(
                             icon: Icons.person_outline,
                             activeIcon: Icons.person,
-                            label: context.tr('profile_tab'),
-                            isActive: widget.currentIndex == 2,
+                            label: ref.tr('profile_tab'),
+                            isActive: currentIndex == 2,
                             activeColor: activeColor,
                             inactiveColor: inactiveColor,
-                            onTap: () => widget.onTap(2),
+                            onTap: () => onTap(2),
                             isDark: isDark,
                           ),
                         ),

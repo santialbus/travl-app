@@ -1147,13 +1147,18 @@ class _ExpenseRow extends ConsumerWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    ref.tr(
-                      'paid_by_with_count',
-                      params: {
-                        'name': paidByName,
-                        'count': expense.participants.length.toString(),
-                      },
-                    ),
+                    expense.participants.length == 1
+                        ? ref.tr(
+                            'paid_by_one_person',
+                            params: {'name': paidByName},
+                          )
+                        : ref.tr(
+                            'paid_by_with_count',
+                            params: {
+                              'name': paidByName,
+                              'count': expense.participants.length.toString(),
+                            },
+                          ),
                     style: AppTextStyles.labelSmall.copyWith(
                       color: AppColors.textTertiary(context),
                     ),

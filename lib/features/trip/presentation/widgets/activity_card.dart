@@ -8,6 +8,8 @@ import '../../../../core/services/maps_launcher_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../../../core/utils/flight_tracker_urls.dart';
+import '../../../../core/utils/maps_urls.dart';
 import '../../domain/entities/activity_entity.dart';
 import '../providers/activities_provider.dart';
 import 'add_activity_bottom_sheet.dart';
@@ -132,7 +134,7 @@ class ActivityCard extends ConsumerWidget {
       },
 
       child: InkWell(
-        onTap: onTap,
+        onTap: onTap ?? () => _showDetailModal(context, ref),
         // Long press → modal de detalle
         onLongPress: () => _showDetailModal(context, ref),
         child: Padding(
@@ -242,9 +244,14 @@ class ActivityCard extends ConsumerWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (activity.mapsUrl != null)
+                  if (MapsUrls.hasMapTarget(
+                    mapsUrl: activity.mapsUrl,
+                    locationName: activity.locationName,
+                    latitude: activity.latitude,
+                    longitude: activity.longitude,
+                  ))
                     GestureDetector(
-                      onTap: () => _openMaps(context, activity.mapsUrl!),
+                      onTap: () => _openMaps(context),
                       child: Padding(
                         padding: const EdgeInsets.all(4),
                         child: Icon(
@@ -459,10 +466,15 @@ class ActivityCard extends ConsumerWidget {
                 icon: Icons.location_on_outlined,
                 label: context.tr('activity_location'),
                 value: activity.locationName!,
-                onTap: activity.mapsUrl != null
+                onTap: MapsUrls.hasMapTarget(
+                  mapsUrl: activity.mapsUrl,
+                  locationName: activity.locationName,
+                  latitude: activity.latitude,
+                  longitude: activity.longitude,
+                )
                     ? () {
                         Navigator.pop(context);
-                        _openMaps(context, activity.mapsUrl!);
+                        _openMaps(context);
                       }
                     : null,
               ),
@@ -593,13 +605,17 @@ class ActivityCard extends ConsumerWidget {
 
   // ─── MAPS / TRACKERS ─────────────────────────────────────────────────────
 
-  Future<void> _openMaps(BuildContext context, String url) async {
-    final uri = Uri.parse(url);
-    final query = uri.queryParameters['query'] ?? '';
+  Future<void> _openMaps(BuildContext context) async {
+    final query = MapsUrls.resolveQuery(
+      mapsUrl: activity.mapsUrl,
+      locationName: activity.locationName,
+      latitude: activity.latitude,
+      longitude: activity.longitude,
+    );
     await MapsLauncherService.openMap(
       context: context,
       title: activity.title,
-      query: query,
+      query: query.isNotEmpty ? query : activity.title,
       latitude: activity.latitude,
       longitude: activity.longitude,
     );
@@ -638,8 +654,7 @@ class ActivityCard extends ConsumerWidget {
               description: context.tr('flight_tracker_real_time'),
               onTap: () {
                 Navigator.pop(context);
-                _openUrl(
-                    'https://www.flightradar24.com/${activity.flightNumber}');
+                _openUrl(FlightTrackerUrls.flightRadar24(activity.flightNumber!));
               },
             ),
             const SizedBox(height: 12),
@@ -649,8 +664,7 @@ class ActivityCard extends ConsumerWidget {
               description: context.tr('flight_tracker_status'),
               onTap: () {
                 Navigator.pop(context);
-                _openUrl(
-                    'https://www.flightaware.com/live/flight/${activity.flightNumber}');
+                _openUrl(FlightTrackerUrls.flightAware(activity.flightNumber!));
               },
             ),
             const SizedBox(height: 12),
@@ -660,8 +674,7 @@ class ActivityCard extends ConsumerWidget {
               description: context.tr('flight_tracker_google'),
               onTap: () {
                 Navigator.pop(context);
-                _openUrl(
-                    'https://www.google.com/travel/flights?q=${activity.flightNumber}');
+                _openUrl(FlightTrackerUrls.googleFlights(activity.flightNumber!));
               },
             ),
             const SizedBox(height: 16),
@@ -690,9 +703,11 @@ class ActivityCard extends ConsumerWidget {
     String finalUrl = url;
     if (!url.startsWith('http')) finalUrl = 'https://$url';
     final uri = Uri.parse(finalUrl);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
+    await launchUrl(
+      uri,
+      mode: LaunchMode.externalApplication,
+      webOnlyWindowName: '_blank',
+    );
   }
 }
 

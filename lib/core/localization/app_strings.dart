@@ -656,6 +656,13 @@ class AppStrings {
       'fr': "Partager le code d'invitation",
       'ja': '招待コードを共有'
     },
+    'invite_qr_label': {
+      'en': 'Invite QR code',
+      'es': 'Código QR de invitación',
+      'de': 'Einladungs-QR-Code',
+      'fr': "QR code d'invitation",
+      'ja': '招待用QRコード'
+    },
     'code_copied': {
       'en': 'Code copied',
       'es': 'Código copiado',
@@ -886,6 +893,13 @@ class AppStrings {
     },
 
     // ─── Expense row ─────────────────────────
+    'paid_by_one_person': {
+      'en': 'Paid by {name} · 1 person',
+      'es': 'Pagado por {name} · 1 persona',
+      'de': 'Bezahlt von {name} · 1 Person',
+      'fr': 'Payé par {name} · 1 personne',
+      'ja': '{name}が支払いました · 1人',
+    },
     'paid_by_with_count': {
       'en': 'Paid by {name} · {count} people',
       'es': 'Pagado por {name} · {count} personas',
@@ -1409,11 +1423,25 @@ class AppStrings {
       'fr': 'Vérifier le statut du vol',
       'ja': 'フライトステータスを確認'
     },
+    'trip_day': {
+      'en': 'day',
+      'es': 'día',
+      'de': 'Tag',
+      'fr': 'jour',
+      'ja': '日'
+    },
     'trip_days': {
       'en': 'days',
       'es': 'días',
       'de': 'Tage',
       'fr': 'jours',
+      'ja': '日'
+    },
+    'day_label': {
+      'en': 'Day',
+      'es': 'Día',
+      'de': 'Tag',
+      'fr': 'Jour',
       'ja': '日'
     },
     'trip_member': {
@@ -2158,6 +2186,17 @@ class AppStrings {
 
   @visibleForTesting
   static Map<String, Map<String, String>> get translations => _strings;
+
+  /// Returns `"$count $singular"` or `"$count $plural"` for the given language.
+  static String counted(
+    int count,
+    String singularKey,
+    String pluralKey,
+    String languageCode,
+  ) {
+    final label = get(count == 1 ? singularKey : pluralKey, languageCode);
+    return '$count $label';
+  }
 
   static String get(String key, String languageCode,
       {Map<String, String>? params}) {
