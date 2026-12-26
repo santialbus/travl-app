@@ -122,6 +122,8 @@ class ActivityRemoteDataSource {
     String? description,
     DateTime? time,
     String? locationName,
+    double? latitude,
+    double? longitude,
     // ✅ Nuevos campos
     String? flightNumber,
     String? trainNumber,
@@ -137,10 +139,6 @@ class ActivityRemoteDataSource {
       if (!activityDoc.exists) {
         throw Exception('Activity not found');
       }
-
-      final existing = ActivityModel.fromFirestore(activityDoc);
-      final latitude = existing.latitude;
-      final longitude = existing.longitude;
 
       final mapsUrl = MapsUrls.hasMapTarget(
         locationName: locationName,

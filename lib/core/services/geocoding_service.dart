@@ -17,43 +17,77 @@ class GeocodingService {
   GeocodingService._();
 
   static const String _baseUrl = 'https://nominatim.openstreetmap.org';
+  static const String userAgent = 'Travl App (travl@app.com)';
 
   /// Geocodifica una ciudad o destino
   static Future<GeocodingResult?> geocode(String query) async {
+    final results = await searchPlaces(query, limit: 1);
+    if (results.isEmpty) return null;
+    return results.first;
+  }
+
+  /// Busca varios lugares coincidentes en Nominatim.
+  static Future<List<GeocodingResult>> searchPlaces(
+    String query, {
+    int limit = 5,
+    http.Client? client,
+  }) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return const [];
+
+    final httpClient = client ?? http.Client();
+    final ownsClient = client == null;
+
     try {
       final uri = Uri.parse(
-        '$_baseUrl/search?q=${Uri.encodeComponent(query)}&format=json&limit=1',
+        '$_baseUrl/search?q=${Uri.encodeComponent(trimmed)}&format=json&limit=$limit',
       );
 
-      final response = await http.get(
+      final response = await httpClient.get(
         uri,
         headers: {
-          // Nominatim requiere un User-Agent
-          'User-Agent': 'Travl App (travl@app.com)',
+          'User-Agent': userAgent,
         },
       );
 
-      if (response.statusCode != 200) return null;
+      if (response.statusCode != 200) return const [];
 
-      final data = jsonDecode(response.body) as List;
-      if (data.isEmpty) return null;
-
-      final result = data.first as Map<String, dynamic>;
-
-      return GeocodingResult(
-        latitude: double.parse(result['lat'] as String),
-        longitude: double.parse(result['lon'] as String),
-        displayName: result['display_name'] as String,
-      );
-    } catch (e) {
-      return null;
+      return parseSearchResults(jsonDecode(response.body));
+    } catch (_) {
+      return const [];
+    } finally {
+      if (ownsClient) {
+        httpClient.close();
+      }
     }
+  }
+
+  /// Parses a Nominatim `/search` JSON payload into typed results.
+  static List<GeocodingResult> parseSearchResults(dynamic data) {
+    if (data is! List) return const [];
+
+    final results = <GeocodingResult>[];
+    for (final item in data) {
+      if (item is! Map) continue;
+      final lat = double.tryParse('${item['lat']}');
+      final lon = double.tryParse('${item['lon']}');
+      final displayName = item['display_name']?.toString().trim() ?? '';
+      if (lat == null || lon == null || displayName.isEmpty) continue;
+      results.add(
+        GeocodingResult(
+          latitude: lat,
+          longitude: lon,
+          displayName: displayName,
+        ),
+      );
+    }
+    return results;
   }
 
   /// Geocodifica múltiples ciudades
   static Future<Map<String, GeocodingResult>> geocodeMultiple(
-      List<String> queries,
-      ) async {
+    List<String> queries,
+  ) async {
     final results = <String, GeocodingResult>{};
 
     for (final query in queries) {

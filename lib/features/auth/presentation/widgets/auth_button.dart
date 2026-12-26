@@ -42,9 +42,13 @@ class AuthButton extends StatelessWidget {
             else if (icon != null)
               Text(icon!, style: const TextStyle(fontSize: 20)),
             const SizedBox(width: 12),
-            Text(
-              label,
-              style: AppTextStyles.button.copyWith(color: textColor),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.button.copyWith(color: textColor),
+              ),
             ),
           ],
         ),
@@ -94,17 +98,18 @@ class _GoogleLogoPainter extends CustomPainter {
     }
 
     // Four arcs approximating the Google "G"
-    drawArc(-10, -80, const Color(0xFF4285F4));   // blue (top-right)
-    drawArc(-90, -90, const Color(0xFF34A853));   // green (bottom-right)
-    drawArc(180, -90, const Color(0xFFFBBC05));   // yellow (bottom-left)
-    drawArc(90, -80, const Color(0xFFEA4335));    // red (top-left)
+    drawArc(-10, -80, const Color(0xFF4285F4)); // blue (top-right)
+    drawArc(-90, -90, const Color(0xFF34A853)); // green (bottom-right)
+    drawArc(180, -90, const Color(0xFFFBBC05)); // yellow (bottom-left)
+    drawArc(90, -80, const Color(0xFFEA4335)); // red (top-left)
 
     // Horizontal bar of the G
     final barPaint = Paint()
       ..color = const Color(0xFF4285F4)
       ..style = PaintingStyle.fill;
     canvas.drawRect(
-      Rect.fromLTWH(r * 0.15, r - strokeWidth * 0.45, r * 1.05, strokeWidth * 0.9),
+      Rect.fromLTWH(
+          r * 0.15, r - strokeWidth * 0.45, r * 1.05, strokeWidth * 0.9),
       barPaint,
     );
   }

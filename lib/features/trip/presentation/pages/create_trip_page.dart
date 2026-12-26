@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../../../core/widgets/responsive_body.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/trip_provider.dart';
 
@@ -105,12 +106,12 @@ class _CreateTripPageState extends ConsumerState<CreateTripPage> {
     if (user == null) return;
 
     final trip = await ref.read(tripControllerProvider.notifier).createTrip(
-      name: _nameController.text.trim(),
-      destination: _destinationController.text.trim(),
-      startDate: _startDate!,
-      endDate: _endDate!,
-      ownerId: user.id,
-    );
+          name: _nameController.text.trim(),
+          destination: _destinationController.text.trim(),
+          startDate: _startDate!,
+          endDate: _endDate!,
+          ownerId: user.id,
+        );
 
     if (!mounted) return;
 
@@ -135,157 +136,160 @@ class _CreateTripPageState extends ConsumerState<CreateTripPage> {
       appBar: AppBar(
         title: Text(context.tr('create_trip')),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Trip Name
-              TextFormField(
-                controller: _nameController,
-                decoration: InputDecoration(
-                  labelText: context.tr('trip_name'),
-                  hintText: context.tr('trip_name_hint'),
-                  prefixIcon: Icon(Icons.luggage),
-                ),
-                validator: (value) => Validators.tripName(
-                  value,
-                  requiredMessage: context.tr('trip_name_required'),
-                  tooLongMessage: context.tr('trip_name_too_long'),
-                ),
-                textCapitalization: TextCapitalization.words,
-              ),
-
-              const SizedBox(height: 16),
-
-              // Destination
-              TextFormField(
-                controller: _destinationController,
-                decoration: InputDecoration(
-                  labelText: context.tr('destination'),
-                  hintText: context.tr('destination_hint'),
-                  prefixIcon: Icon(Icons.location_on),
-                ),
-                validator: (value) => Validators.destination(
-                  value,
-                  requiredMessage: context.tr('destination_required'),
-                  tooLongMessage: context.tr('destination_too_long'),
-                ),
-                textCapitalization: TextCapitalization.words,
-              ),
-
-              const SizedBox(height: 24),
-
-              // Dates Section
-              Text(
-                context.tr('dates'),
-                style: AppTextStyles.labelLarge,
-              ),
-              const SizedBox(height: 16),
-
-              // Start Date
-              InkWell(
-                onTap: _selectStartDate,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.card(context),
-                    borderRadius: BorderRadius.circular(12),
+      body: ResponsiveBody(
+        maxWidth: AppBreakpoints.formMaxWidth,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Trip Name
+                TextFormField(
+                  controller: _nameController,
+                  decoration: InputDecoration(
+                    labelText: context.tr('trip_name'),
+                    hintText: context.tr('trip_name_hint'),
+                    prefixIcon: Icon(Icons.luggage),
                   ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_today, size: 20),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.tr('start_date'),
-                              style: AppTextStyles.labelSmall,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _startDate != null
-                                  ? AppDateUtils.formatDate(_startDate!)
-                                  : context.tr('select_date'),
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                color: _startDate != null
-                                    ? AppColors.textPrimary(context)
-                                    : AppColors.textTertiary(context),
+                  validator: (value) => Validators.tripName(
+                    value,
+                    requiredMessage: context.tr('trip_name_required'),
+                    tooLongMessage: context.tr('trip_name_too_long'),
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                ),
+
+                const SizedBox(height: 16),
+
+                // Destination
+                TextFormField(
+                  controller: _destinationController,
+                  decoration: InputDecoration(
+                    labelText: context.tr('destination'),
+                    hintText: context.tr('destination_hint'),
+                    prefixIcon: Icon(Icons.location_on),
+                  ),
+                  validator: (value) => Validators.destination(
+                    value,
+                    requiredMessage: context.tr('destination_required'),
+                    tooLongMessage: context.tr('destination_too_long'),
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                ),
+
+                const SizedBox(height: 24),
+
+                // Dates Section
+                Text(
+                  context.tr('dates'),
+                  style: AppTextStyles.labelLarge,
+                ),
+                const SizedBox(height: 16),
+
+                // Start Date
+                InkWell(
+                  onTap: _selectStartDate,
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.card(context),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.calendar_today, size: 20),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.tr('start_date'),
+                                style: AppTextStyles.labelSmall,
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios, size: 16),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // End Date
-              InkWell(
-                onTap: _selectEndDate,
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.card(context),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.event, size: 20),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.tr('end_date'),
-                              style: AppTextStyles.labelSmall,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _endDate != null
-                                  ? AppDateUtils.formatDate(_endDate!)
-                                  : context.tr('select_date'),
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                color: _endDate != null
-                                    ? AppColors.textPrimary(context)
-                                    : AppColors.textTertiary(context),
+                              const SizedBox(height: 4),
+                              Text(
+                                _startDate != null
+                                    ? AppDateUtils.formatDate(_startDate!)
+                                    : context.tr('select_date'),
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  color: _startDate != null
+                                      ? AppColors.textPrimary(context)
+                                      : AppColors.textTertiary(context),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios, size: 16),
-                    ],
+                        const Icon(Icons.arrow_forward_ios, size: 16),
+                      ],
+                    ),
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 32),
+                const SizedBox(height: 12),
 
-              // Create Button
-              SizedBox(
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: tripState.isLoading ? null : _createTrip,
-                  child: tripState.isLoading
-                      ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                      : Text(context.tr('create_trip')),
+                // End Date
+                InkWell(
+                  onTap: _selectEndDate,
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.card(context),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.event, size: 20),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.tr('end_date'),
+                                style: AppTextStyles.labelSmall,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                _endDate != null
+                                    ? AppDateUtils.formatDate(_endDate!)
+                                    : context.tr('select_date'),
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  color: _endDate != null
+                                      ? AppColors.textPrimary(context)
+                                      : AppColors.textTertiary(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.arrow_forward_ios, size: 16),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ],
+
+                const SizedBox(height: 32),
+
+                // Create Button
+                SizedBox(
+                  height: 56,
+                  child: ElevatedButton(
+                    onPressed: tripState.isLoading ? null : _createTrip,
+                    child: tripState.isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(context.tr('create_trip')),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

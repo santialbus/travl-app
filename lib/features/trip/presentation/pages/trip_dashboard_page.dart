@@ -10,6 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/offline_indicator.dart';
+import '../../../../core/widgets/responsive_body.dart';
 import '../providers/permissions_provider.dart';
 import '../providers/users_provider.dart';
 import '../../../../core/widgets/pulsing_dot.dart';
@@ -175,228 +176,232 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: AppColors.background(context),
-        body: NestedScrollView(
-          controller: _scrollController,
-          headerSliverBuilder: (context, innerBoxIsScrolled) {
-            return [
-              SliverAppBar(
-                pinned: true,
-                floating: false,
-                elevation: 0,
-                scrolledUnderElevation: 0,
-                backgroundColor: AppColors.background(context),
-                title: AnimatedOpacity(
-                  opacity: _showTitle ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 200),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        widget.trip.destination,
-                        style: AppTextStyles.h4,
-                      ),
-                      const SizedBox(width: 8),
-                      const OfflineIndicator(), // ✅
-                    ],
-                  ),
-                ),
-                centerTitle: true,
-                leading: IconButton(
-                  icon: Icon(
-                    Icons.arrow_back,
-                    color: AppColors.textPrimary(context),
-                  ),
-                  onPressed: () => context.go('/home'),
-                ),
-                actions: [
-                  if (!widget.isReadOnly) ...[
-                    IconButton(
-                      icon: Icon(
-                        Icons.people_outline,
-                        color: AppColors.textSecondary(context),
-                      ),
-                      onPressed: () => _showMembersSheet(context, widget.trip),
+        body: ResponsiveBody(
+          child: NestedScrollView(
+            controller: _scrollController,
+            headerSliverBuilder: (context, innerBoxIsScrolled) {
+              return [
+                SliverAppBar(
+                  pinned: true,
+                  floating: false,
+                  elevation: 0,
+                  scrolledUnderElevation: 0,
+                  backgroundColor: AppColors.background(context),
+                  title: AnimatedOpacity(
+                    opacity: _showTitle ? 1.0 : 0.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          widget.trip.destination,
+                          style: AppTextStyles.h4,
+                        ),
+                        const SizedBox(width: 8),
+                        const OfflineIndicator(), // ✅
+                      ],
                     ),
-                    if (ref.watch(canInviteMembersProvider(trip.id)))
+                  ),
+                  centerTitle: true,
+                  leading: IconButton(
+                    icon: Icon(
+                      Icons.arrow_back,
+                      color: AppColors.textPrimary(context),
+                    ),
+                    onPressed: () => context.go('/home'),
+                  ),
+                  actions: [
+                    if (!widget.isReadOnly) ...[
                       IconButton(
                         icon: Icon(
-                          Icons.ios_share_outlined,
+                          Icons.people_outline,
                           color: AppColors.textSecondary(context),
                         ),
                         onPressed: () =>
-                            _showInviteSheet(context, widget.trip.inviteCode),
+                            _showMembersSheet(context, widget.trip),
                       ),
+                      if (ref.watch(canInviteMembersProvider(trip.id)))
+                        IconButton(
+                          icon: Icon(
+                            Icons.ios_share_outlined,
+                            color: AppColors.textSecondary(context),
+                          ),
+                          onPressed: () =>
+                              _showInviteSheet(context, widget.trip.inviteCode),
+                        ),
+                    ],
+                    const SizedBox(width: 4),
                   ],
-                  const SizedBox(width: 4),
-                ],
-              ),
+                ),
 
-              // Header content as sliver
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Status badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isOngoing
-                              ? AppColors.primary.withValues(alpha: 0.15)
-                              : isUpcoming
-                                  ? AppColors.success.withValues(alpha: 0.15)
-                                  : AppColors.surface(context),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (isOngoing) PulsingDot(color: AppColors.primary),
-                            if (isOngoing) const SizedBox(width: 6),
-                            Text(
-                              isOngoing
-                                  ? context.tr('ongoing')
-                                  : isUpcoming
-                                      ? context.tr('upcoming')
-                                      : context.tr('past_trip'),
-                              style: AppTextStyles.labelSmall.copyWith(
-                                color: isOngoing
-                                    ? AppColors.primary
+                // Header content as sliver
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Status badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isOngoing
+                                ? AppColors.primary.withValues(alpha: 0.15)
+                                : isUpcoming
+                                    ? AppColors.success.withValues(alpha: 0.15)
+                                    : AppColors.surface(context),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isOngoing)
+                                PulsingDot(color: AppColors.primary),
+                              if (isOngoing) const SizedBox(width: 6),
+                              Text(
+                                isOngoing
+                                    ? context.tr('ongoing')
                                     : isUpcoming
-                                        ? AppColors.success
-                                        : AppColors.textTertiary(context),
+                                        ? context.tr('upcoming')
+                                        : context.tr('past_trip'),
+                                style: AppTextStyles.labelSmall.copyWith(
+                                  color: isOngoing
+                                      ? AppColors.primary
+                                      : isUpcoming
+                                          ? AppColors.success
+                                          : AppColors.textTertiary(context),
+                                ),
                               ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // Destination
+                        Text(
+                          trip.destination,
+                          style: AppTextStyles.h1.copyWith(
+                            fontSize: 32,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+
+                        const SizedBox(height: 4),
+
+                        // Trip name
+                        Text(
+                          trip.name,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.textSecondary(context),
+                          ),
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // Info row
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.calendar_today_outlined,
+                              size: 14,
+                              color: AppColors.textTertiary(context),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              AppDateUtils.formatDateRange(
+                                trip.startDate,
+                                trip.endDate,
+                              ),
+                              style: AppTextStyles.bodySmall,
+                            ),
+                            const SizedBox(width: 12),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.card(context),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '${trip.numberOfDays} ${trip.numberOfDays == 1 ? context.tr('trip_day') : context.tr('trip_days')}',
+                                style: AppTextStyles.labelSmall.copyWith(
+                                  color: AppColors.textSecondary(context),
+                                ),
+                              ),
+                            ),
+                            const Spacer(),
+                            // Members
+                            Icon(
+                              Icons.people_outline,
+                              size: 14,
+                              color: AppColors.textTertiary(context),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${trip.members.length} ${trip.members.length == 1 ? context.tr('trip_member') : context.tr('trip_members')}',
+                              style: AppTextStyles.bodySmall,
                             ),
                           ],
                         ),
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      // Destination
-                      Text(
-                        trip.destination,
-                        style: AppTextStyles.h1.copyWith(
-                          fontSize: 32,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-
-                      const SizedBox(height: 4),
-
-                      // Trip name
-                      Text(
-                        trip.name,
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondary(context),
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // Info row
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.calendar_today_outlined,
-                            size: 14,
-                            color: AppColors.textTertiary(context),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            AppDateUtils.formatDateRange(
-                              trip.startDate,
-                              trip.endDate,
-                            ),
-                            style: AppTextStyles.bodySmall,
-                          ),
-                          const SizedBox(width: 12),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.card(context),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              '${trip.numberOfDays} ${trip.numberOfDays == 1 ? context.tr('trip_day') : context.tr('trip_days')}',
-                              style: AppTextStyles.labelSmall.copyWith(
-                                color: AppColors.textSecondary(context),
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-                          // Members
-                          Icon(
-                            Icons.people_outline,
-                            size: 14,
-                            color: AppColors.textTertiary(context),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${trip.members.length} ${trip.members.length == 1 ? context.tr('trip_member') : context.tr('trip_members')}',
-                            style: AppTextStyles.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
 
-              // Tabs — sin línea de separación
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _StickyTabBarDelegate(
-                  TabBar(
-                    controller: _tabController,
-                    // Sin línea de separación
-                    dividerColor: Colors.transparent,
-                    indicatorColor: AppColors.primary,
-                    indicatorWeight: 2,
-                    indicatorSize: TabBarIndicatorSize.label,
-                    labelColor: AppColors.textPrimary(context),
-                    unselectedLabelColor: AppColors.textTertiary(context),
-                    labelStyle: AppTextStyles.labelLarge,
-                    unselectedLabelStyle: AppTextStyles.labelMedium,
-                    tabs: [
-                      Tab(text: context.tr('timeline')),
-                      Tab(text: context.tr('expenses')),
-                      Tab(text: context.tr('checklist')),
-                    ],
+                // Tabs — sin línea de separación
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _StickyTabBarDelegate(
+                    TabBar(
+                      controller: _tabController,
+                      // Sin línea de separación
+                      dividerColor: Colors.transparent,
+                      indicatorColor: AppColors.primary,
+                      indicatorWeight: 2,
+                      indicatorSize: TabBarIndicatorSize.label,
+                      labelColor: AppColors.textPrimary(context),
+                      unselectedLabelColor: AppColors.textTertiary(context),
+                      labelStyle: AppTextStyles.labelLarge,
+                      unselectedLabelStyle: AppTextStyles.labelMedium,
+                      tabs: [
+                        Tab(text: context.tr('timeline')),
+                        Tab(text: context.tr('expenses')),
+                        Tab(text: context.tr('checklist')),
+                      ],
+                    ),
+                    backgroundColor: AppColors.background(context),
                   ),
-                  backgroundColor: AppColors.background(context),
                 ),
-              ),
-            ];
-          },
-          body: TabBarView(
-            controller: _tabController,
-            children: [
-              // ✅ Consumer para obtener userId
-              Consumer(
-                builder: (context, ref, _) {
-                  final authAsync = ref.watch(authStateProvider);
-                  final userId = authAsync.maybeWhen(
-                    data: (user) => user?.id ?? '',
-                    orElse: () => '',
-                  );
-                  return TimelinePage(
-                    tripId: trip.id,
-                    userId: userId,
-                    isReadOnly: widget.isReadOnly,
-                  );
-                },
-              ),
-              ExpensesPage(tripId: trip.id, isReadOnly: widget.isReadOnly),
-              ChecklistPage(tripId: trip.id, isReadOnly: widget.isReadOnly),
-            ],
+              ];
+            },
+            body: TabBarView(
+              controller: _tabController,
+              children: [
+                // ✅ Consumer para obtener userId
+                Consumer(
+                  builder: (context, ref, _) {
+                    final authAsync = ref.watch(authStateProvider);
+                    final userId = authAsync.maybeWhen(
+                      data: (user) => user?.id ?? '',
+                      orElse: () => '',
+                    );
+                    return TimelinePage(
+                      tripId: trip.id,
+                      userId: userId,
+                      isReadOnly: widget.isReadOnly,
+                    );
+                  },
+                ),
+                ExpensesPage(tripId: trip.id, isReadOnly: widget.isReadOnly),
+                ChecklistPage(tripId: trip.id, isReadOnly: widget.isReadOnly),
+              ],
+            ),
           ),
         ),
       ),

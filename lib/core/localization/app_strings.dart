@@ -1262,6 +1262,32 @@ class AppStrings {
       'fr': 'ex : Shibuya, Tokyo',
       'ja': '例：東京、渋谷'
     },
+    'location_search_empty': {
+      'en': 'No matching places. You can keep this as free text.',
+      'es': 'No hay lugares coincidentes. Puedes dejarlo como texto libre.',
+      'de': 'Keine passenden Orte. Du kannst den Text frei lassen.',
+      'fr': 'Aucun lieu correspondant. Vous pouvez le laisser en texte libre.',
+      'ja': '一致する場所がありません。自由入力のまま保存できます。'
+    },
+    'location_search_error': {
+      'en': 'Could not search places. You can still type a location.',
+      'es': 'No se pudieron buscar lugares. Aún puedes escribir una ubicación.',
+      'de':
+          'Orte konnten nicht gesucht werden. Du kannst den Ort trotzdem eingeben.',
+      'fr':
+          'Impossible de rechercher des lieux. Vous pouvez quand même saisir un lieu.',
+      'ja': '場所を検索できませんでした。場所は手入力できます。'
+    },
+    'location_search_offline': {
+      'en': 'You are offline. Type a location or reconnect to search places.',
+      'es':
+          'Estás sin conexión. Escribe una ubicación o reconéctate para buscar lugares.',
+      'de':
+          'Du bist offline. Gib einen Ort ein oder verbinde dich erneut, um Orte zu suchen.',
+      'fr':
+          'Vous êtes hors ligne. Saisissez un lieu ou reconnectez-vous pour rechercher.',
+      'ja': 'オフラインです。場所を入力するか、再接続して検索してください。'
+    },
     'time_optional': {
       'en': 'Time (optional)',
       'es': 'Hora (opcional)',
@@ -2163,8 +2189,10 @@ class AppStrings {
     'offline_sync_pending': {
       'en': 'Saved locally · Will sync when online',
       'es': 'Guardado en local · Se sincronizará al recuperar la conexión',
-      'de': 'Lokal gespeichert · Wird synchronisiert, sobald eine Verbindung besteht',
-      'fr': 'Enregistré localement · Synchronisation dès le retour de la connexion',
+      'de':
+          'Lokal gespeichert · Wird synchronisiert, sobald eine Verbindung besteht',
+      'fr':
+          'Enregistré localement · Synchronisation dès le retour de la connexion',
       'ja': 'ローカルに保存しました · オンライン時に同期されます',
     },
     'splash_tagline': {
