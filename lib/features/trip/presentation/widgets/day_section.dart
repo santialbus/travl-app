@@ -316,7 +316,9 @@ class _MoveToDaySheet extends StatelessWidget {
           else
             ...otherDays.map((day) {
               final dateStr =
-                  DateFormat('MMM dd').format(day.date).toUpperCase();
+                  DateFormat('MMM dd', Intl.getCurrentLocale())
+                      .format(day.date)
+                      .toUpperCase();
 
               return InkWell(
                 onTap: () => onMove(day.id),
@@ -388,7 +390,8 @@ class _DaySeparator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('MMM dd').format(day.date).toUpperCase();
+    final dateStr =
+        DateFormat('MMM dd', Intl.getCurrentLocale()).format(day.date).toUpperCase();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),

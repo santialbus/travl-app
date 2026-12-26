@@ -55,6 +55,13 @@ void main() {
       expect(trip.isMember('user-3'), isTrue);
       expect(trip.isMember('stranger'), isFalse);
     });
+
+    test('identifies the host who cannot leave the trip', () {
+      final trip = testTrip();
+
+      expect(trip.isOwner(trip.ownerId), isTrue);
+      expect(trip.isOwner('user-3'), isFalse);
+    });
   });
 
   group('MemberPermissions maps', () {

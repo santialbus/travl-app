@@ -390,13 +390,9 @@ class _TripCard extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isOwner = trip.ownerId == userId;
     final now = DateTime.now();
-    final status = AppDateUtils.classifyTrip(
-      startDate: trip.startDate,
-      endDate: trip.endDate,
-      now: now,
-    );
-    final isOngoing = status == TripScheduleStatus.ongoing;
-    final isUpcoming = status == TripScheduleStatus.upcoming;
+    final isOngoing =
+        AppDateUtils.isTripOngoing(trip.startDate, trip.endDate, now);
+    final isUpcoming = AppDateUtils.isTripUpcoming(trip.startDate, now);
 
     return Dismissible(
       key: ValueKey(trip.id),
@@ -694,7 +690,7 @@ class _TripCardContentState extends State<_TripCardContent>
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      '${DateFormat('MMM dd').format(widget.trip.startDate)} → ${DateFormat('MMM dd, yyyy').format(widget.trip.endDate)}',
+                      '${DateFormat('MMM dd', Intl.getCurrentLocale()).format(widget.trip.startDate)} → ${DateFormat('MMM dd, yyyy', Intl.getCurrentLocale()).format(widget.trip.endDate)}',
                       style: AppTextStyles.bodySmall.copyWith(
                         color: widget.isDark
                             ? AppColors.textSecondary(context)

@@ -144,22 +144,49 @@ void main() {
       );
     });
 
-    test('leaves exact boundary instants unclassified', () {
+    test('keeps a trip ongoing on its first and last calendar day', () {
       expect(
         AppDateUtils.classifyTrip(
-          startDate: now,
+          startDate: DateTime(2026, 6, 15, 18),
           endDate: DateTime(2026, 6, 20),
-          now: now,
+          now: DateTime(2026, 6, 15, 9),
         ),
-        TripScheduleStatus.unclassified,
+        TripScheduleStatus.ongoing,
+      );
+      expect(
+        AppDateUtils.isTripOngoing(
+          DateTime(2026, 6, 10),
+          DateTime(2026, 6, 15),
+          DateTime(2026, 6, 15, 23, 59),
+        ),
+        isTrue,
       );
       expect(
         AppDateUtils.classifyTrip(
           startDate: DateTime(2026, 6, 1),
-          endDate: now,
-          now: now,
+          endDate: DateTime(2026, 6, 15, 8),
+          now: DateTime(2026, 6, 15, 22),
         ),
-        TripScheduleStatus.unclassified,
+        TripScheduleStatus.ongoing,
+      );
+    });
+
+    test('archives using calendar days rather than the current clock time', () {
+      expect(
+        AppDateUtils.classifyTrip(
+          startDate: DateTime(2026, 6, 1),
+          endDate: DateTime(2026, 6, 10, 23),
+          now: DateTime(2026, 6, 15, 1),
+        ),
+        TripScheduleStatus.recent,
+      );
+      expect(
+        AppDateUtils.classifyTrip(
+          startDate: DateTime(2026, 6, 1),
+          endDate: DateTime(2026, 6, 9, 23),
+          now: DateTime(2026, 6, 15, 1),
+        ),
+        TripScheduleStatus.archived,
       );
     });
   });

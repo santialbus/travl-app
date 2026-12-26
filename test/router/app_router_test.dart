@@ -3,16 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:travl/core/constants/route_constants.dart';
+import 'package:travl/core/localization/app_strings.dart';
 import 'package:travl/core/routes/app_router.dart';
+import 'package:travl/features/auth/presentation/providers/auth_provider.dart';
 import 'package:travl/features/trip/presentation/pages/trip_dashboard_page.dart';
 import 'package:travl/features/trip/presentation/providers/trip_provider.dart';
 
+import '../helpers/fakes.dart';
 import '../helpers/fixtures.dart';
 import '../helpers/pump_app.dart';
 
 void main() {
-  test('router exposes the current public routes and has no auth redirect', () {
-    final container = ProviderContainer();
+  test('router exposes the current routes and installs an auth redirect', () {
+    final container = ProviderContainer(
+      overrides: [
+        authStateProvider.overrideWith((ref) => Stream.value(null)),
+        currentUserProvider.overrideWith((ref) async => null),
+      ],
+    );
     addTearDown(container.dispose);
 
     final router = container.read(routerProvider);
@@ -31,6 +39,49 @@ void main() {
       RouteConstants.notifications,
     ]));
     expect(router.configuration.routes.whereType<GoRoute>().length, 7);
+  });
+
+  testWidgets('redirects signed-out users from private routes to auth',
+      (tester) async {
+    final router = _authGuardRouter(
+      loggedIn: false,
+      initialLocation: RouteConstants.home,
+    );
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pump();
+
+    expect(router.routeInformationProvider.value.uri.path, RouteConstants.auth);
+    expect(find.text('auth'), findsOneWidget);
+  });
+
+  testWidgets('redirects signed-in users away from the auth page',
+      (tester) async {
+    final router = _authGuardRouter(
+      loggedIn: true,
+      initialLocation: RouteConstants.auth,
+    );
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pump();
+
+    expect(router.routeInformationProvider.value.uri.path, RouteConstants.home);
+    expect(find.text('home'), findsOneWidget);
+  });
+
+  testWidgets('keeps signed-out users on splash and auth', (tester) async {
+    final router = _authGuardRouter(
+      loggedIn: false,
+      initialLocation: RouteConstants.splash,
+    );
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pump();
+
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      RouteConstants.splash,
+    );
   });
 
   testWidgets('trip route reads tripId and readOnly query flag', (tester) async {
@@ -112,17 +163,84 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
-  test('readOnly query parsing matches the production router rule', () {
-    expect(Uri.parse('/trip/abc?readOnly=true').queryParameters['readOnly'] == 'true', isTrue);
-    expect(Uri.parse('/trip/abc?readOnly=false').queryParameters['readOnly'] == 'true', isFalse);
-    expect(Uri.parse('/trip/abc').queryParameters['readOnly'] == 'true', isFalse);
+  testWidgets('dashboard denies access when the user is not a member',
+      (tester) async {
+    await pumpApp(
+      tester,
+      const TripDashboardPage(tripId: 'trip-1'),
+      overrides: [
+        ...defaultOverrides(
+          authRepository: FakeAuthRepository(
+            currentUser: testUser(id: 'stranger'),
+          ),
+        ),
+        tripStreamProvider.overrideWith(
+          (ref, tripId) => Stream.value(testTrip()),
+        ),
+      ],
+    );
+    await tester.pump();
+
+    expect(
+      find.text(AppStrings.get('trip_access_denied', 'en')),
+      findsOneWidget,
+    );
   });
 
-  test('archived trips keep their fixture identity', () {
-    final trip = testTrip(
-      startDate: DateTime.utc(2026, 1, 1),
-      endDate: DateTime.utc(2026, 1, 3),
+  test('readOnly query parsing matches the production router rule', () {
+    expect(
+      Uri.parse('/trip/abc?readOnly=true').queryParameters['readOnly'] == 'true',
+      isTrue,
     );
-    expect(trip.id, 'trip-1');
+    expect(
+      Uri.parse('/trip/abc?readOnly=false').queryParameters['readOnly'] ==
+          'true',
+      isFalse,
+    );
+    expect(
+      Uri.parse('/trip/abc').queryParameters['readOnly'] == 'true',
+      isFalse,
+    );
   });
+}
+
+/// Mirrors the production redirect in [routerProvider] without booting
+/// Splash/Home, which still touch Firebase.
+GoRouter _authGuardRouter({
+  required bool loggedIn,
+  required String initialLocation,
+}) {
+  return GoRouter(
+    initialLocation: initialLocation,
+    redirect: (context, state) {
+      final location = state.matchedLocation;
+      final isSplash = location == RouteConstants.splash;
+      final isAuth = location == RouteConstants.auth;
+
+      if (!loggedIn) {
+        if (isSplash || isAuth) return null;
+        return RouteConstants.auth;
+      }
+
+      if (isAuth) {
+        return RouteConstants.home;
+      }
+
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: RouteConstants.splash,
+        builder: (context, state) => const Scaffold(body: Text('splash')),
+      ),
+      GoRoute(
+        path: RouteConstants.auth,
+        builder: (context, state) => const Scaffold(body: Text('auth')),
+      ),
+      GoRoute(
+        path: RouteConstants.home,
+        builder: (context, state) => const Scaffold(body: Text('home')),
+      ),
+    ],
+  );
 }

@@ -1118,11 +1118,11 @@ class AppStrings {
       'ja': '日付を選択'
     },
     'joined_trip': {
-      'en': 'Joined trip: {id}',
-      'es': 'Te has unido al viaje: {id}',
-      'de': 'Reise beigetreten: {id}',
-      'fr': 'Voyage rejoint : {id}',
-      'ja': '旅行に参加しました：{id}'
+      'en': 'Joined trip: {name}',
+      'es': 'Te has unido al viaje: {name}',
+      'de': 'Reise beigetreten: {name}',
+      'fr': 'Voyage rejoint : {name}',
+      'ja': '旅行に参加しました：{name}'
     },
     'invite_members': {
       'en': 'Invite Members',
@@ -2089,6 +2089,62 @@ class AppStrings {
       'de': '{name} hat die Ausgabe "{title}" zur Reise hinzugefügt.',
       'fr': '{name} a ajouté la dépense "{title}" au voyage.',
       'ja': '{name}が旅行に「{title}」という支出を追加しました。',
+    },
+    'trip_access_denied': {
+      'en': 'You do not have access to this trip',
+      'es': 'No tienes acceso a este viaje',
+      'de': 'Du hast keinen Zugriff auf diese Reise',
+      'fr': 'Vous n\'avez pas accès à ce voyage',
+      'ja': 'この旅行にアクセスできません',
+    },
+    'trip_name_required': {
+      'en': 'Trip name is required',
+      'es': 'El nombre del viaje es obligatorio',
+      'de': 'Der Reisename ist erforderlich',
+      'fr': 'Le nom du voyage est obligatoire',
+      'ja': '旅行名は必須です',
+    },
+    'trip_name_too_long': {
+      'en': 'Trip name must be less than 50 characters',
+      'es': 'El nombre del viaje debe tener menos de 50 caracteres',
+      'de': 'Der Reisename darf höchstens 50 Zeichen haben',
+      'fr': 'Le nom du voyage doit contenir moins de 50 caractères',
+      'ja': '旅行名は50文字未満にしてください',
+    },
+    'destination_required': {
+      'en': 'Destination is required',
+      'es': 'El destino es obligatorio',
+      'de': 'Das Reiseziel ist erforderlich',
+      'fr': 'La destination est obligatoire',
+      'ja': '目的地は必須です',
+    },
+    'destination_too_long': {
+      'en': 'Destination must be less than 100 characters',
+      'es': 'El destino debe tener menos de 100 caracteres',
+      'de': 'Das Reiseziel darf höchstens 100 Zeichen haben',
+      'fr': 'La destination doit contenir moins de 100 caractères',
+      'ja': '目的地は100文字未満にしてください',
+    },
+    'offline': {
+      'en': 'offline',
+      'es': 'sin conexión',
+      'de': 'offline',
+      'fr': 'hors ligne',
+      'ja': 'オフライン',
+    },
+    'offline_sync_pending': {
+      'en': 'Saved locally · Will sync when online',
+      'es': 'Guardado en local · Se sincronizará al recuperar la conexión',
+      'de': 'Lokal gespeichert · Wird synchronisiert, sobald eine Verbindung besteht',
+      'fr': 'Enregistré localement · Synchronisation dès le retour de la connexion',
+      'ja': 'ローカルに保存しました · オンライン時に同期されます',
+    },
+    'splash_tagline': {
+      'en': 'PLAN IT. SHARE IT. LIVE IT.',
+      'es': 'PLANIFÍCALO. COMPÁRTELO. VÍVELO.',
+      'de': 'PLANEN. TEILEN. ERLEBEN.',
+      'fr': 'PLANIFIEZ. PARTAGEZ. VIVEZ.',
+      'ja': '計画して。共有して。楽しもう。',
     },
   };
 

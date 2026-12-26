@@ -71,6 +71,17 @@ void main() {
         'Trip name must be less than 50 characters',
       );
     });
+
+    test('uses custom localized messages', () {
+      expect(
+        Validators.tripName('', requiredMessage: 'Nombre obligatorio'),
+        'Nombre obligatorio',
+      );
+      expect(
+        Validators.tripName('a' * 51, tooLongMessage: 'Demasiado largo'),
+        'Demasiado largo',
+      );
+    });
   });
 
   group('destination', () {

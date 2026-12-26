@@ -65,5 +65,11 @@ void main() {
     test('does not treat a prefix without hyphen as already prefixed', () {
       expect(InviteCodeGenerator.format('TRVL8K2M9Q'), 'TRVL-TRVL8K2M9Q');
     });
+
+    test('normalizes a lowercase QR payload into a valid invite code', () {
+      final formatted = InviteCodeGenerator.format('trvl-8k2m9q');
+      expect(formatted, 'TRVL-8K2M9Q');
+      expect(InviteCodeGenerator.isValid(formatted), isTrue);
+    });
   });
 }

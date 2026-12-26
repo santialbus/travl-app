@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../localization/app_strings.dart';
 import '../theme/app_colors.dart';
 
 class OfflineUtils {
@@ -17,8 +18,10 @@ class OfflineUtils {
               size: 16,
             ),
             const SizedBox(width: 8),
-            const Text(
-              'Saved locally · Will sync when online',
+            Expanded(
+              child: Text(
+                context.tr('offline_sync_pending'),
+              ),
             ),
           ],
         ),
