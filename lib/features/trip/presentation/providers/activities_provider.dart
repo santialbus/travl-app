@@ -8,19 +8,22 @@ final activityDataSourceProvider = Provider<ActivityRemoteDataSource>((ref) {
 });
 
 // Day Activities Stream Provider
-final dayActivitiesProvider = StreamProvider.family<List<ActivityEntity>, String>((ref, dayId) {
+final dayActivitiesProvider =
+    StreamProvider.family<List<ActivityEntity>, String>((ref, dayId) {
   final dataSource = ref.watch(activityDataSourceProvider);
   return dataSource.getDayActivities(dayId);
 });
 
 // Trip Activities Stream Provider
-final tripActivitiesProvider = StreamProvider.family<List<ActivityEntity>, String>((ref, tripId) {
+final tripActivitiesProvider =
+    StreamProvider.family<List<ActivityEntity>, String>((ref, tripId) {
   final dataSource = ref.watch(activityDataSourceProvider);
   return dataSource.getTripActivities(tripId);
 });
 
 // Activity Controller
-final activityControllerProvider = StateNotifierProvider<ActivityController, ActivityState>((ref) {
+final activityControllerProvider =
+    StateNotifierProvider<ActivityController, ActivityState>((ref) {
   final dataSource = ref.watch(activityDataSourceProvider);
   return ActivityController(dataSource);
 });
@@ -102,6 +105,8 @@ class ActivityController extends StateNotifier<ActivityState> {
     String? description,
     DateTime? time,
     String? locationName,
+    double? latitude,
+    double? longitude,
     String? flightNumber,
     String? trainNumber,
     String? transportCompany,
@@ -116,6 +121,8 @@ class ActivityController extends StateNotifier<ActivityState> {
         description: description,
         time: time,
         locationName: locationName,
+        latitude: latitude,
+        longitude: longitude,
         flightNumber: flightNumber,
         trainNumber: trainNumber,
         transportCompany: transportCompany,
@@ -152,9 +159,9 @@ class ActivityController extends StateNotifier<ActivityState> {
   }
 
   Future<void> reorderActivitiesInDay(
-      String dayId,
-      List<String> activityIds,
-      ) async {
+    String dayId,
+    List<String> activityIds,
+  ) async {
     try {
       await _dataSource.reorderActivitiesInDay(dayId, activityIds);
     } catch (e) {
@@ -163,10 +170,10 @@ class ActivityController extends StateNotifier<ActivityState> {
   }
 
   Future<void> moveActivityToDay(
-      String activityId,
-      String newDayId,
-      int newOrderIndex,
-      ) async {
+    String activityId,
+    String newDayId,
+    int newOrderIndex,
+  ) async {
     try {
       await _dataSource.moveActivityToDay(activityId, newDayId, newOrderIndex);
     } catch (e) {

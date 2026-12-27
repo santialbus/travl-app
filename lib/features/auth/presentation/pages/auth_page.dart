@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/constants/route_constants.dart';
 import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/responsive_body.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_button.dart';
 import '../widgets/password_reset_dialog.dart';
@@ -37,8 +39,11 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     final emailSent = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => PasswordResetDialog(
-        initialEmail: _emailController.text.trim(),
+      builder: (dialogContext) => Theme(
+        data: AppTheme.darkTheme,
+        child: PasswordResetDialog(
+          initialEmail: _emailController.text.trim(),
+        ),
       ),
     );
 
@@ -198,8 +203,13 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
-    final size = MediaQuery.of(context).size;
+    final size = MediaQuery.sizeOf(context);
     final isLoading = authState.isLoading;
+    final isCompactHeight = size.height < 700;
+    final logoSize = size.width < 400 ? 96.0 : 112.0;
+    final topSpacing = isCompactHeight ? 16.0 : 32.0;
+    final afterLogoSpacing = isCompactHeight ? 16.0 : 24.0;
+    final beforeFormSpacing = isCompactHeight ? 24.0 : 40.0;
 
     return Scaffold(
       backgroundColor: const Color(0xFF060D1A),
@@ -217,178 +227,183 @@ class _AuthPageState extends ConsumerState<AuthPage> {
           ),
         ),
         child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 40),
-                Center(
-                  child: Image.asset(
-                    'assets/logo/logotravl.png',
-                    width: size.width * 0.42,
-                    height: size.width * 0.42,
-                    fit: BoxFit.contain,
+          child: ResponsiveBody(
+            maxWidth: AppBreakpoints.authMaxWidth,
+            alignment: Alignment.center,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(height: topSpacing),
+                  Center(
+                    child: Image.asset(
+                      'assets/logo/logotravl.png',
+                      key: const Key('auth-logo'),
+                      width: logoSize,
+                      height: logoSize,
+                      fit: BoxFit.contain,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Travl',
-                  style: AppTextStyles.h1.copyWith(color: Colors.white),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  context.tr('plan_adventures_together'),
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: Colors.white.withValues(alpha: 0.5),
+                  SizedBox(height: afterLogoSpacing),
+                  Text(
+                    'Travl',
+                    style: AppTextStyles.h1.copyWith(color: Colors.white),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 48),
+                  const SizedBox(height: 8),
+                  Text(
+                    context.tr('plan_adventures_together'),
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: Colors.white.withValues(alpha: 0.5),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  SizedBox(height: beforeFormSpacing),
 
-                // Authentication form
-                Column(
-                  children: [
-                    if (_isSignUp)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: TextFormField(
-                          controller: _nameController,
-                          style: const TextStyle(color: Colors.white),
-                          decoration: _inputDecoration(
-                            label: context.tr('name'),
-                            icon: Icons.person_outline,
-                          ),
-                        ),
-                      ),
-                    TextFormField(
-                      controller: _emailController,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: _inputDecoration(
-                        label: context.tr('email'),
-                        icon: Icons.email_outlined,
-                      ),
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _passwordController,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: _inputDecoration(
-                        label: context.tr('password'),
-                        icon: Icons.lock_outline,
-                      ),
-                      obscureText: true,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted:
-                          isLoading ? null : (_) => _handleEmailAuth(),
-                    ),
-                    if (!_isSignUp)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed:
-                              isLoading ? null : _showPasswordResetDialog,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.primary,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 8,
-                            ),
-                          ),
-                          child: Text(
-                            context.tr('auth_forgot_password'),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13,
+                  // Authentication form
+                  Column(
+                    children: [
+                      if (_isSignUp)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: TextFormField(
+                            controller: _nameController,
+                            style: const TextStyle(color: Colors.white),
+                            decoration: _inputDecoration(
+                              label: context.tr('name'),
+                              icon: Icons.person_outline,
                             ),
                           ),
                         ),
-                      )
-                    else
-                      const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: ElevatedButton(
-                        onPressed: isLoading ? null : _handleEmailAuth,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
+                      TextFormField(
+                        controller: _emailController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: _inputDecoration(
+                          label: context.tr('email'),
+                          icon: Icons.email_outlined,
                         ),
-                        child: isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor:
-                                      AlwaysStoppedAnimation(Colors.white),
-                                ),
-                              )
-                            : Text(
-                                _isSignUp
-                                    ? context.tr('sign_up')
-                                    : context.tr('sign_in'),
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _passwordController,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: _inputDecoration(
+                          label: context.tr('password'),
+                          icon: Icons.lock_outline,
+                        ),
+                        obscureText: true,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted:
+                            isLoading ? null : (_) => _handleEmailAuth(),
+                      ),
+                      if (!_isSignUp)
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed:
+                                isLoading ? null : _showPasswordResetDialog,
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.primary,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 8,
                               ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                // Switch between login and signup
-                TextButton(
-                  onPressed: isLoading ? null : _toggleAuthMode,
-                  child: Text(
-                    _isSignUp
-                        ? context.tr('already_have_account')
-                        : context.tr('no_account_sign_up'),
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Google sign-in
-                Row(
-                  children: [
-                    Expanded(
-                      child: Divider(
-                        color: Colors.white.withValues(alpha: 0.15),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Text(
-                        context.tr('or'),
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: Colors.white.withValues(alpha: 0.4),
+                            ),
+                            child: Text(
+                              context.tr('auth_forgot_password'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 56,
+                        child: ElevatedButton(
+                          onPressed: isLoading ? null : _handleEmailAuth,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                          ),
+                          child: isLoading
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor:
+                                        AlwaysStoppedAnimation(Colors.white),
+                                  ),
+                                )
+                              : Text(
+                                  _isSignUp
+                                      ? context.tr('sign_up')
+                                      : context.tr('sign_in'),
+                                ),
                         ),
                       ),
-                    ),
-                    Expanded(
-                      child: Divider(
-                        color: Colors.white.withValues(alpha: 0.15),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Switch between login and signup
+                  TextButton(
+                    onPressed: isLoading ? null : _toggleAuthMode,
+                    child: Text(
+                      _isSignUp
+                          ? context.tr('already_have_account')
+                          : context.tr('no_account_sign_up'),
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.7),
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 32),
-                AuthButton(
-                  onPressed: isLoading ? null : _handleGoogleSignIn,
-                  label: context.tr('continue_with_google'),
-                  backgroundColor: Colors.white,
-                  textColor: Colors.black87,
-                  useGoogleLogo: true,
-                ),
-                const SizedBox(height: 24),
-              ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Google sign-in
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Divider(
+                          color: Colors.white.withValues(alpha: 0.15),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          context.tr('or'),
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: Colors.white.withValues(alpha: 0.4),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Divider(
+                          color: Colors.white.withValues(alpha: 0.15),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 32),
+                  AuthButton(
+                    onPressed: isLoading ? null : _handleGoogleSignIn,
+                    label: context.tr('continue_with_google'),
+                    backgroundColor: Colors.white,
+                    textColor: Colors.black87,
+                    useGoogleLogo: true,
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
             ),
           ),
         ),
