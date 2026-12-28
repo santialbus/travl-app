@@ -1568,6 +1568,13 @@ class AppStrings {
       'fr': 'Aucune destination pour le moment',
       'ja': 'まだ目的地がありません'
     },
+    'view_map': {
+      'es': 'Ver mapa',
+      'en': 'View map',
+      'de': 'Karte anzeigen',
+      'fr': 'Voir la carte',
+      'ja': '地図を見る',
+    },
     'no_destinations_description': {
       'en': 'Create a trip to see your\ndestinations on the map',
       'es': 'Crea un viaje para ver tus\ndestinos en el mapa',
@@ -2164,6 +2171,13 @@ class AppStrings {
       'de': 'Der Reisename darf höchstens 50 Zeichen haben',
       'fr': 'Le nom du voyage doit contenir moins de 50 caractères',
       'ja': '旅行名は50文字未満にしてください',
+    },
+    'destination_pick_suggestion': {
+      'es': 'Elige una ciudad de la lista',
+      'en': 'Pick a city from the list',
+      'de': 'Wähle eine Stadt aus der Liste',
+      'fr': 'Choisis une ville dans la liste',
+      'ja': 'リストから都市を選んでください',
     },
     'destination_required': {
       'en': 'Destination is required',

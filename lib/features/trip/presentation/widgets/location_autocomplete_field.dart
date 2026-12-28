@@ -15,6 +15,12 @@ class LocationAutocompleteField extends ConsumerStatefulWidget {
   final ValueChanged<GeocodingResult> onPlaceSelected;
   final VoidCallback onManualEdit;
   final bool enabled;
+  final String? labelText;
+  final String? hintText;
+  final FormFieldValidator<String>? validator;
+
+  /// Solo ciudades y regiones; guarda una etiqueta corta "Ciudad, País".
+  final bool citiesOnly;
 
   const LocationAutocompleteField({
     super.key,
@@ -22,6 +28,10 @@ class LocationAutocompleteField extends ConsumerStatefulWidget {
     required this.onPlaceSelected,
     required this.onManualEdit,
     this.enabled = true,
+    this.labelText,
+    this.hintText,
+    this.validator,
+    this.citiesOnly = false,
   });
 
   @override
@@ -104,7 +114,9 @@ class _LocationAutocompleteFieldState
     final requestId = ++_requestId;
 
     try {
-      final results = await ref.read(placeSearchServiceProvider).search(query);
+      final results = widget.citiesOnly
+          ? await ref.read(citySearchServiceProvider).search(query)
+          : await ref.read(placeSearchServiceProvider).search(query);
       if (!mounted || requestId != _requestId) return;
 
       setState(() {
@@ -123,12 +135,19 @@ class _LocationAutocompleteFieldState
     }
   }
 
+  String _labelFor(GeocodingResult result) {
+    if (!widget.citiesOnly) return result.displayName;
+    final parts = result.displayName.split(',').map((p) => p.trim()).toList();
+    return parts.length < 2 ? parts.first : '${parts.first}, ${parts.last}';
+  }
+
   void _selectSuggestion(GeocodingResult result) {
+    final label = _labelFor(result);
     _debounce?.cancel();
     _suppressSearch = true;
     widget.controller
-      ..text = result.displayName
-      ..selection = TextSelection.collapsed(offset: result.displayName.length);
+      ..text = label
+      ..selection = TextSelection.collapsed(offset: label.length);
     _suppressSearch = false;
 
     setState(() {
@@ -148,8 +167,8 @@ class _LocationAutocompleteFieldState
           controller: widget.controller,
           enabled: widget.enabled,
           decoration: InputDecoration(
-            labelText: context.tr('location_optional'),
-            hintText: context.tr('location_hint'),
+            labelText: widget.labelText ?? context.tr('location_optional'),
+            hintText: widget.hintText ?? context.tr('location_hint'),
             prefixIcon: const Icon(Icons.location_on),
             suffixIcon: _isSearching
                 ? const Padding(
@@ -162,6 +181,7 @@ class _LocationAutocompleteFieldState
                   )
                 : null,
           ),
+          validator: widget.validator,
           textCapitalization: TextCapitalization.words,
         ),
         if (_statusMessage != null) ...[

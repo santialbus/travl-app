@@ -47,6 +47,10 @@ class TripRemoteDataSource {
           .doc(tripId)
           .set(trip.toFirestore());
 
+      await _firestore.collection('inviteCodes').doc(inviteCode).set({
+        'tripId': tripId,
+      });
+
       // Generate days
       await _generateDaysForTrip(trip);
 
@@ -80,9 +84,8 @@ class TripRemoteDataSource {
         dayNumber: i + 1,
       );
 
-      final dayRef = _firestore
-          .collection(FirebaseConstants.daysCollection)
-          .doc(dayId);
+      final dayRef =
+          _firestore.collection(FirebaseConstants.daysCollection).doc(dayId);
 
       batch.set(dayRef, day.toFirestore());
     }
@@ -92,48 +95,15 @@ class TripRemoteDataSource {
 
   // Get user trips
   Stream<List<TripModel>> getUserTrips(String userId) {
-    // Primero obtenemos los IDs de trips del usuario
     return _firestore
-        .collection(FirebaseConstants.usersCollection)
-        .doc(userId)
+        .collection(FirebaseConstants.tripsCollection)
+        .where('memberIds', arrayContains: userId)
         .snapshots()
-        .asyncMap((userDoc) async {
-      if (!userDoc.exists) return <TripModel>[];
-
-      final userData = userDoc.data()!;
-      final tripsOwned = List<String>.from(
-        userData[FirebaseConstants.userTripsOwnedField] ?? [],
-      );
-      final tripsJoined = List<String>.from(
-        userData[FirebaseConstants.userTripsJoinedField] ?? [],
-      );
-
-      // Combinar ambas listas y eliminar duplicados
-      final allTripIds = {...tripsOwned, ...tripsJoined}.toList();
-
-      if (allTripIds.isEmpty) return <TripModel>[];
-
-      // Obtener todos los trips
-      // Firestore tiene límite de 10 items en 'whereIn', así que dividimos si es necesario
-      final trips = <TripModel>[];
-
-      // Procesar en chunks de 10
-      for (int i = 0; i < allTripIds.length; i += 10) {
-        final chunk = allTripIds.skip(i).take(10).toList();
-
-        final snapshot = await _firestore
-            .collection(FirebaseConstants.tripsCollection)
-            .where(FieldPath.documentId, whereIn: chunk)
-            .get();
-
-        trips.addAll(
-          snapshot.docs.map((doc) => TripModel.fromFirestore(doc)),
-        );
-      }
-
-      // Ordenar por fecha de creación (más recientes primero)
+        .map((snapshot) {
+      final trips =
+          snapshot.docs.map((doc) => TripModel.fromFirestore(doc)).toList();
+      // Más recientes primero
       trips.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
       return trips;
     });
   }
@@ -173,48 +143,42 @@ class TripRemoteDataSource {
   // Join trip by invite code
   Future<TripModel> joinTripByCode(String inviteCode, String userId) async {
     try {
-      // Find trip with invite code
-      final querySnapshot = await _firestore
-          .collection(FirebaseConstants.tripsCollection)
-          .where(FirebaseConstants.tripInviteCodeField, isEqualTo: inviteCode)
-          .limit(1)
-          .get();
+      final code =
+          await _firestore.collection('inviteCodes').doc(inviteCode).get();
+      if (!code.exists) throw Exception('Invalid invite code');
 
-      if (querySnapshot.docs.isEmpty) {
-        throw Exception('Invalid invite code');
+      final tripRef = _firestore
+          .collection(FirebaseConstants.tripsCollection)
+          .doc(code.data()!['tripId'] as String);
+
+      // Las reglas solo dejan leer el viaje a sus miembros.
+      try {
+        final current = TripModel.fromFirestore(await tripRef.get());
+        if (current.isMember(userId)) return current;
+      } on FirebaseException catch (e) {
+        if (e.code != 'permission-denied') rethrow;
       }
 
-      final tripDoc = querySnapshot.docs.first;
-      final trip = TripModel.fromFirestore(tripDoc);
-
-      // Check if already a member
-      if (trip.isMember(userId)) {
-        return trip;
-      }
-
-      // Add user as member
-      final newMember = MemberModel.member(userId);
-
-      await _firestore
-          .collection(FirebaseConstants.tripsCollection)
-          .doc(trip.id)
-          .update({
+      await tripRef.update({
         FirebaseConstants.tripMembersField: FieldValue.arrayUnion([
-          newMember.toMap(),
+          MemberModel.member(userId).toMap(),
         ]),
+        'memberIds': FieldValue.arrayUnion([userId]),
+        // Demuestra a las reglas que se conoce el código.
+        'joinCode': '$inviteCode:$userId',
       });
+      final trip = TripModel.fromFirestore(await tripRef.get());
 
       // Update user's tripsJoined
       await _firestore
           .collection(FirebaseConstants.usersCollection)
           .doc(userId)
           .update({
-        FirebaseConstants.userTripsJoinedField: FieldValue.arrayUnion([trip.id]),
+        FirebaseConstants.userTripsJoinedField:
+            FieldValue.arrayUnion([trip.id]),
       });
 
-      return trip.copyWith(
-        members: [...trip.members, newMember],
-      );
+      return trip;
     } catch (e) {
       throw Exception('Failed to join trip: $e');
     }
@@ -228,9 +192,7 @@ class TripRemoteDataSource {
         .orderBy('dayNumber')
         .snapshots()
         .map((snapshot) {
-      return snapshot.docs
-          .map((doc) => DayModel.fromFirestore(doc))
-          .toList();
+      return snapshot.docs.map((doc) => DayModel.fromFirestore(doc)).toList();
     });
   }
 
@@ -260,9 +222,8 @@ class TripRemoteDataSource {
   // Delete trip
   Future<void> deleteTrip(String tripId) async {
     try {
-      final tripRef = _firestore
-          .collection(FirebaseConstants.tripsCollection)
-          .doc(tripId);
+      final tripRef =
+          _firestore.collection(FirebaseConstants.tripsCollection).doc(tripId);
       final tripDoc = await tripRef.get();
 
       if (!tripDoc.exists) {
@@ -270,13 +231,7 @@ class TripRemoteDataSource {
       }
 
       final trip = TripModel.fromFirestore(tripDoc);
-      final userIds = <String>{
-        trip.ownerId,
-        ...trip.members.map((member) => member.userId),
-      };
-
       final refsToDelete = <DocumentReference>[
-        tripRef,
         ...await _documentRefsForTrip(
           FirebaseConstants.daysCollection,
           tripId,
@@ -299,8 +254,19 @@ class TripRemoteDataSource {
         ),
       ];
 
+      // Las reglas consultan el viaje para autorizar el resto:
+      // se borra después de sus documentos.
       await _commitDeletes(refsToDelete);
-      await _removeTripReferencesFromUsers(tripId, userIds);
+      await _commitDeletes([
+        _firestore.collection('inviteCodes').doc(trip.inviteCode),
+        tripRef,
+      ]);
+      await _firestore
+          .collection(FirebaseConstants.usersCollection)
+          .doc(trip.ownerId)
+          .update({
+        FirebaseConstants.userTripsOwnedField: FieldValue.arrayRemove([tripId]),
+      });
     } catch (e) {
       throw Exception('Failed to delete trip: $e');
     }
@@ -327,38 +293,6 @@ class TripRemoteDataSource {
 
       for (final ref in chunk) {
         batch.delete(ref);
-      }
-
-      await batch.commit();
-    }
-  }
-
-  Future<void> _removeTripReferencesFromUsers(
-    String tripId,
-    Set<String> userIds,
-  ) async {
-    const chunkSize = 450;
-    final ids = userIds.toList();
-
-    for (var i = 0; i < ids.length; i += chunkSize) {
-      final batch = _firestore.batch();
-      final chunk = ids.skip(i).take(chunkSize);
-
-      for (final userId in chunk) {
-        final userRef =
-            _firestore.collection(FirebaseConstants.usersCollection).doc(userId);
-        final userDoc = await userRef.get();
-        if (!userDoc.exists) continue;
-
-        batch.update(
-          userRef,
-          {
-            FirebaseConstants.userTripsOwnedField:
-                FieldValue.arrayRemove([tripId]),
-            FirebaseConstants.userTripsJoinedField:
-                FieldValue.arrayRemove([tripId]),
-          },
-        );
       }
 
       await batch.commit();
@@ -393,7 +327,10 @@ class TripRemoteDataSource {
 
       batch.update(
         _firestore.collection(FirebaseConstants.tripsCollection).doc(tripId),
-        {FirebaseConstants.tripMembersField: members},
+        {
+          FirebaseConstants.tripMembersField: members,
+          'memberIds': FieldValue.arrayRemove([userId]),
+        },
       );
 
       batch.update(
@@ -409,6 +346,7 @@ class TripRemoteDataSource {
       throw Exception('Failed to leave trip: $e');
     }
   }
+
   Future<void> updateMemberRole({
     required String tripId,
     required String userId,
@@ -443,7 +381,7 @@ class TripRemoteDataSource {
           .doc(tripId)
           .update({
         FirebaseConstants.tripMembersField:
-        updatedMembers.map((m) => m.toMap()).toList(),
+            updatedMembers.map((m) => m.toMap()).toList(),
       });
     } catch (e) {
       throw Exception('Failed to update member role: $e');

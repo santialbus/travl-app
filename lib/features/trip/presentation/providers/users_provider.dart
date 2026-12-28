@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/constants/firebase_constants.dart';
 
 // Provider individual por userId - esto SÍ funciona con family
-final userNameProvider = FutureProvider.family<String, String>((ref, userId) async {
+final userNameProvider =
+    FutureProvider.family<String, String>((ref, userId) async {
   try {
     final doc = await FirebaseFirestore.instance
-        .collection(FirebaseConstants.usersCollection)
+        .collection('publicProfiles')
         .doc(userId)
         .get();
 

@@ -31,6 +31,7 @@ class GeocodingService {
     String query, {
     int limit = 5,
     http.Client? client,
+    bool citiesOnly = false,
   }) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return const [];
@@ -40,7 +41,8 @@ class GeocodingService {
 
     try {
       final uri = Uri.parse(
-        '$_baseUrl/search?q=${Uri.encodeComponent(trimmed)}&format=json&limit=$limit',
+        '$_baseUrl/search?q=${Uri.encodeComponent(trimmed)}&format=json&limit=$limit'
+        '${citiesOnly ? '&featureType=settlement' : ''}',
       );
 
       final response = await httpClient.get(

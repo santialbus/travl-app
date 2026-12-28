@@ -6,6 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/validators.dart';
 import '../../domain/entities/trip_entity.dart';
+import 'location_autocomplete_field.dart';
 import '../providers/trip_provider.dart';
 
 class EditTripBottomSheet extends ConsumerStatefulWidget {
@@ -26,6 +27,7 @@ class _EditTripBottomSheetState extends ConsumerState<EditTripBottomSheet> {
   late final TextEditingController _nameController;
   late final TextEditingController _destinationController;
 
+  String? _verifiedDestination;
   DateTime? _startDate;
   DateTime? _endDate;
 
@@ -36,6 +38,7 @@ class _EditTripBottomSheetState extends ConsumerState<EditTripBottomSheet> {
     _nameController = TextEditingController(text: widget.trip.name);
     _destinationController =
         TextEditingController(text: widget.trip.destination);
+    _verifiedDestination = widget.trip.destination;
     _startDate = widget.trip.startDate;
     _endDate = widget.trip.endDate;
   }
@@ -116,12 +119,12 @@ class _EditTripBottomSheetState extends ConsumerState<EditTripBottomSheet> {
     }
 
     final success = await ref.read(tripControllerProvider.notifier).updateTrip(
-      tripId: widget.trip.id,
-      name: _nameController.text.trim(),
-      destination: _destinationController.text.trim(),
-      startDate: _startDate!,
-      endDate: _endDate!,
-    );
+          tripId: widget.trip.id,
+          name: _nameController.text.trim(),
+          destination: _destinationController.text.trim(),
+          startDate: _startDate!,
+          endDate: _endDate!,
+        );
 
     if (!mounted) return;
 
@@ -178,7 +181,8 @@ class _EditTripBottomSheetState extends ConsumerState<EditTripBottomSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(context.tr('edit_trip'), style: AppTextStyles.h3),
+                    child:
+                        Text(context.tr('edit_trip'), style: AppTextStyles.h3),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -209,18 +213,23 @@ class _EditTripBottomSheetState extends ConsumerState<EditTripBottomSheet> {
               const SizedBox(height: 16),
 
               // Destination
-              TextFormField(
+              LocationAutocompleteField(
                 controller: _destinationController,
-                decoration: InputDecoration(
-                  labelText: context.tr('destination'),
-                  prefixIcon: Icon(Icons.location_on),
-                ),
-                validator: (value) => Validators.destination(
-                  value,
-                  requiredMessage: context.tr('destination_required'),
-                  tooLongMessage: context.tr('destination_too_long'),
-                ),
-                textCapitalization: TextCapitalization.words,
+                citiesOnly: true,
+                labelText: context.tr('destination'),
+                hintText: context.tr('destination_hint'),
+                onPlaceSelected: (_) =>
+                    _verifiedDestination = _destinationController.text,
+                onManualEdit: () {},
+                validator: (value) =>
+                    Validators.destination(
+                      value,
+                      requiredMessage: context.tr('destination_required'),
+                      tooLongMessage: context.tr('destination_too_long'),
+                    ) ??
+                    (value == _verifiedDestination
+                        ? null
+                        : context.tr('destination_pick_suggestion')),
               ),
 
               const SizedBox(height: 20),
@@ -322,10 +331,10 @@ class _EditTripBottomSheetState extends ConsumerState<EditTripBottomSheet> {
                   onPressed: tripState.isLoading ? null : _submit,
                   child: tripState.isLoading
                       ? const SizedBox(
-                    height: 20,
-                    width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : Text(context.tr('save_changes')),
                 ),
               ),

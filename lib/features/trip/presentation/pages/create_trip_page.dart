@@ -8,6 +8,7 @@ import '../../../../core/utils/validators.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/widgets/responsive_body.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../widgets/location_autocomplete_field.dart';
 import '../providers/trip_provider.dart';
 
 class CreateTripPage extends ConsumerStatefulWidget {
@@ -22,6 +23,7 @@ class _CreateTripPageState extends ConsumerState<CreateTripPage> {
   final _nameController = TextEditingController();
   final _destinationController = TextEditingController();
 
+  String? _verifiedDestination;
   DateTime? _startDate;
   DateTime? _endDate;
 
@@ -164,19 +166,23 @@ class _CreateTripPageState extends ConsumerState<CreateTripPage> {
                 const SizedBox(height: 16),
 
                 // Destination
-                TextFormField(
+                LocationAutocompleteField(
                   controller: _destinationController,
-                  decoration: InputDecoration(
-                    labelText: context.tr('destination'),
-                    hintText: context.tr('destination_hint'),
-                    prefixIcon: Icon(Icons.location_on),
-                  ),
-                  validator: (value) => Validators.destination(
-                    value,
-                    requiredMessage: context.tr('destination_required'),
-                    tooLongMessage: context.tr('destination_too_long'),
-                  ),
-                  textCapitalization: TextCapitalization.words,
+                  citiesOnly: true,
+                  labelText: context.tr('destination'),
+                  hintText: context.tr('destination_hint'),
+                  onPlaceSelected: (_) =>
+                      _verifiedDestination = _destinationController.text,
+                  onManualEdit: () {},
+                  validator: (value) =>
+                      Validators.destination(
+                        value,
+                        requiredMessage: context.tr('destination_required'),
+                        tooLongMessage: context.tr('destination_too_long'),
+                      ) ??
+                      (value == _verifiedDestination
+                          ? null
+                          : context.tr('destination_pick_suggestion')),
                 ),
 
                 const SizedBox(height: 24),
