@@ -29,6 +29,7 @@ List<Override> defaultOverrides({
     authStateProvider.overrideWith((ref) => Stream.value(auth.currentUser)),
     effectiveLanguageCodeProvider.overrideWith((ref) => languageCode),
     placeSearchServiceProvider.overrideWithValue(places),
+    citySearchServiceProvider.overrideWithValue(places),
     isOnlineProvider.overrideWith((ref) => true),
   ];
 }

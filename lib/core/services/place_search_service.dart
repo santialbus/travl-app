@@ -13,3 +13,13 @@ class NominatimPlaceSearchService implements PlaceSearchService {
     return GeocodingService.searchPlaces(query);
   }
 }
+
+/// Like [NominatimPlaceSearchService] but limited to cities and regions.
+class NominatimCitySearchService implements PlaceSearchService {
+  const NominatimCitySearchService();
+
+  @override
+  Future<List<GeocodingResult>> search(String query) {
+    return GeocodingService.searchPlaces(query, citiesOnly: true);
+  }
+}
