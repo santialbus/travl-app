@@ -3,31 +3,34 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:travl/features/auth/domain/entities/user_avatar.dart';
 import '../../../../core/constants/firebase_constants.dart';
 
+UserAvatar? avatarFromProfileData(Map<String, dynamic>? data) {
+  if (data == null) return null;
+
+  final avatarData = data[FirebaseConstants.userAvatarField];
+  if (avatarData == null) return null;
+
+  final avatar = Map<String, dynamic>.from(avatarData as Map);
+  final seed = avatar['seed'] as String?;
+  if (seed == null || seed.isEmpty) return null;
+
+  return UserAvatar(
+    style: UserAvatarStyle.values.firstWhere(
+      (style) => style.name == avatar['style'],
+      orElse: () => UserAvatarStyle.avataaars,
+    ),
+    seed: seed,
+    backgroundColor: avatar['backgroundColor'] as String? ?? 'b6e3f4',
+  );
+}
+
 final userAvatarProvider =
-    FutureProvider.family<UserAvatar?, String>((ref, userId) async {
-  try {
-    final doc = await FirebaseFirestore.instance
-        .collection('publicProfiles')
-        .doc(userId)
-        .get();
-
+    StreamProvider.family<UserAvatar?, String>((ref, userId) {
+  return FirebaseFirestore.instance
+      .collection('publicProfiles')
+      .doc(userId)
+      .snapshots()
+      .map((doc) {
     if (!doc.exists) return null;
-
-    final data = doc.data()!;
-    final avatarData = data[FirebaseConstants.userAvatarField];
-
-    if (avatarData == null) return null;
-
-    final avatar = Map<String, dynamic>.from(avatarData as Map);
-
-    return UserAvatar(
-      style: UserAvatarStyle.values.firstWhere(
-        (style) => style.name == avatar['style'],
-        orElse: () => UserAvatarStyle.avataaars,
-      ),
-      seed: avatar['seed'] as String,
-    );
-  } catch (e) {
-    return null;
-  }
+    return avatarFromProfileData(doc.data());
+  });
 });

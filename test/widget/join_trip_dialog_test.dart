@@ -88,4 +88,28 @@ void main() {
     expect(trips.lastJoinCode, 'TRVL-8K2M9Q');
     expect(find.text('trip:trip-1'), findsOneWidget);
   });
+
+  testWidgets('accepts a pasted full invite code without duplicating TRVL-',
+      (tester) async {
+    final trips = FakeTripRepository();
+
+    await pumpApp(
+      tester,
+      joinHost(),
+      overrides: defaultOverrides(tripRepository: trips),
+    );
+    await openJoinDialog(tester);
+
+    await tester.enterText(find.byType(TextField), '  trvl-8k2m9q  ');
+    await tester.pump();
+    expect(find.text('TRVL-8K2M9Q'), findsOneWidget);
+    expect(find.text('TRVL-TRVL-8K2M9Q'), findsNothing);
+
+    await tester.tap(find.widgetWithText(
+        ElevatedButton, AppStrings.get('join_trip_join_trip', 'en')));
+    await tester.pumpAndSettle();
+
+    expect(trips.joinCalls, 1);
+    expect(trips.lastJoinCode, 'TRVL-8K2M9Q');
+  });
 }

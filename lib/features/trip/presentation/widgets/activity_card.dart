@@ -292,6 +292,24 @@ class ActivityCard extends ConsumerWidget {
 
                   const SizedBox(width: 4),
 
+                  if (canManage)
+                    IconButton(
+                      key: Key('activity-delete-${activity.id}'),
+                      tooltip: context.tr('delete'),
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 32,
+                      ),
+                      icon: Icon(
+                        Icons.delete_outline,
+                        size: 18,
+                        color: AppColors.textTertiary(context),
+                      ),
+                      onPressed: () => _deleteWithConfirmation(context, ref),
+                    ),
+
                   // Complete toggle
                   GestureDetector(
                     onTap: canManage
@@ -572,11 +590,62 @@ class ActivityCard extends ConsumerWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _deleteWithConfirmation(context, ref);
+                },
+                icon: const Icon(Icons.delete_outline, size: 16),
+                label: Text(context.tr('delete')),
+                style: TextButton.styleFrom(foregroundColor: AppColors.error),
+              ),
             ],
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _deleteWithConfirmation(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface(dialogContext),
+        title: Text(
+          dialogContext.tr('delete_activity_q'),
+          style: AppTextStyles.h4,
+        ),
+        content: Text(
+          activity.title,
+          style: AppTextStyles.bodyMedium.copyWith(
+            color: AppColors.textSecondary(dialogContext),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(dialogContext.tr('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              dialogContext.tr('delete'),
+              style: TextStyle(color: AppColors.error),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await ref
+          .read(activityControllerProvider.notifier)
+          .deleteActivity(activity.id);
+    }
   }
 
   // ─── EDIT SHEET ──────────────────────────────────────────────────────────

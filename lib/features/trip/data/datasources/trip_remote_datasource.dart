@@ -143,8 +143,9 @@ class TripRemoteDataSource {
   // Join trip by invite code
   Future<TripModel> joinTripByCode(String inviteCode, String userId) async {
     try {
+      final normalizedCode = InviteCodeGenerator.normalize(inviteCode);
       final code =
-          await _firestore.collection('inviteCodes').doc(inviteCode).get();
+          await _firestore.collection('inviteCodes').doc(normalizedCode).get();
       if (!code.exists) throw Exception('Invalid invite code');
 
       final tripRef = _firestore
@@ -165,7 +166,7 @@ class TripRemoteDataSource {
         ]),
         'memberIds': FieldValue.arrayUnion([userId]),
         // Demuestra a las reglas que se conoce el código.
-        'joinCode': '$inviteCode:$userId',
+        'joinCode': '$normalizedCode:$userId',
       });
       final trip = TripModel.fromFirestore(await tripRef.get());
 
@@ -257,10 +258,17 @@ class TripRemoteDataSource {
       // Las reglas consultan el viaje para autorizar el resto:
       // se borra después de sus documentos.
       await _commitDeletes(refsToDelete);
-      await _commitDeletes([
-        _firestore.collection('inviteCodes').doc(trip.inviteCode),
-        tripRef,
-      ]);
+
+      final inviteCode = trip.inviteCode.trim();
+      if (inviteCode.isNotEmpty) {
+        final inviteRef = _firestore.collection('inviteCodes').doc(inviteCode);
+        final inviteDoc = await inviteRef.get();
+        if (inviteDoc.exists) {
+          await inviteRef.delete();
+        }
+      }
+
+      await tripRef.delete();
       await _firestore
           .collection(FirebaseConstants.usersCollection)
           .doc(trip.ownerId)
@@ -323,14 +331,24 @@ class TripRemoteDataSource {
 
       members.removeWhere((m) => m['userId'] == userId);
 
+      final remainingCohostIds = members
+          .where((m) => m['role'] == 'cohost')
+          .map((m) => m['userId'] as String)
+          .toList();
+
+      final tripUpdate = <String, dynamic>{
+        FirebaseConstants.tripMembersField: members,
+        'memberIds': FieldValue.arrayRemove([userId]),
+      };
+      if (data.containsKey(FirebaseConstants.tripCohostIdsField)) {
+        tripUpdate[FirebaseConstants.tripCohostIdsField] = remainingCohostIds;
+      }
+
       final batch = _firestore.batch();
 
       batch.update(
         _firestore.collection(FirebaseConstants.tripsCollection).doc(tripId),
-        {
-          FirebaseConstants.tripMembersField: members,
-          'memberIds': FieldValue.arrayRemove([userId]),
-        },
+        tripUpdate,
       );
 
       batch.update(
@@ -382,6 +400,10 @@ class TripRemoteDataSource {
           .update({
         FirebaseConstants.tripMembersField:
             updatedMembers.map((m) => m.toMap()).toList(),
+        FirebaseConstants.tripCohostIdsField: updatedMembers
+            .where((m) => m.role == 'cohost')
+            .map((m) => m.userId)
+            .toList(),
       });
     } catch (e) {
       throw Exception('Failed to update member role: $e');

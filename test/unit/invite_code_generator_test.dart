@@ -42,12 +42,17 @@ void main() {
       expect(InviteCodeGenerator.isValid('TRVL-IO01AZ'), isTrue);
     });
 
-    test('rejects missing prefix, wrong length and lowercase', () {
-      expect(InviteCodeGenerator.isValid('8K2M9Q'), isFalse);
+    test('accepts suffix-only, lowercase and padded codes after normalization',
+        () {
+      expect(InviteCodeGenerator.isValid('8K2M9Q'), isTrue);
+      expect(InviteCodeGenerator.isValid('TRVL-8k2m9q'), isTrue);
+      expect(InviteCodeGenerator.isValid('trvl-8K2M9Q'), isTrue);
+      expect(InviteCodeGenerator.isValid('  trvl-8k2m9q  '), isTrue);
+    });
+
+    test('rejects wrong length and invalid characters', () {
       expect(InviteCodeGenerator.isValid('TRVL-8K2M9'), isFalse);
       expect(InviteCodeGenerator.isValid('TRVL-8K2M9QX'), isFalse);
-      expect(InviteCodeGenerator.isValid('TRVL-8k2m9q'), isFalse);
-      expect(InviteCodeGenerator.isValid('trvl-8K2M9Q'), isFalse);
       expect(InviteCodeGenerator.isValid(''), isFalse);
       expect(InviteCodeGenerator.isValid('TRVL-8K2M9!'), isFalse);
     });
@@ -70,6 +75,25 @@ void main() {
       final formatted = InviteCodeGenerator.format('trvl-8k2m9q');
       expect(formatted, 'TRVL-8K2M9Q');
       expect(InviteCodeGenerator.isValid(formatted), isTrue);
+    });
+
+    test('does not duplicate the prefix when the full code is typed', () {
+      var value = '';
+      for (final char in 'TRVL-8K2M9Q'.split('')) {
+        value = InviteCodeGenerator.format('$value$char');
+      }
+      expect(value, 'TRVL-8K2M9Q');
+    });
+
+    test('collapses a duplicated prefix from paste or autofill', () {
+      expect(
+        InviteCodeGenerator.format('TRVL-TRVL-8K2M9Q'),
+        'TRVL-8K2M9Q',
+      );
+      expect(
+        InviteCodeGenerator.normalize('  trvl-trvl-8k2m9q '),
+        'TRVL-8K2M9Q',
+      );
     });
   });
 }

@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:travl/core/providers/connectivity_provider.dart';
+import 'package:travl/features/notifications/presentation/providers/notification_provider.dart';
 import 'package:travl/core/providers/locale_provider.dart';
 import 'package:travl/core/providers/place_search_provider.dart';
 import 'package:travl/core/theme/app_theme.dart';
 import 'package:travl/features/auth/presentation/providers/auth_provider.dart';
 import 'package:travl/features/trip/presentation/providers/trip_provider.dart';
+import 'package:travl/features/trip/presentation/providers/user_avatar_provider.dart';
+import 'package:travl/features/trip/presentation/providers/users_provider.dart';
 
 import 'fakes.dart';
 import 'fixtures.dart';
@@ -31,6 +34,17 @@ List<Override> defaultOverrides({
     placeSearchServiceProvider.overrideWithValue(places),
     citySearchServiceProvider.overrideWithValue(places),
     isOnlineProvider.overrideWith((ref) => true),
+    connectivityProvider.overrideWith((ref) => Stream.value(true)),
+    notificationDataSourceProvider.overrideWithValue(
+      FakeNotificationRemoteDataSource(),
+    ),
+    userAvatarProvider.overrideWith((ref, userId) => Stream.value(null)),
+    userNameProvider.overrideWith((ref, userId) async {
+      if (userId == 'user-1') return 'Ada';
+      if (userId == 'user-2') return 'Quinn';
+      if (userId == 'user-3') return 'Mia';
+      return 'Unknown';
+    }),
   ];
 }
 
