@@ -13,6 +13,7 @@ import '../../../../core/widgets/offline_indicator.dart';
 import '../../../../core/widgets/responsive_body.dart';
 import '../providers/permissions_provider.dart';
 import '../providers/users_provider.dart';
+import '../widgets/member_avatar.dart';
 import '../../../../core/widgets/pulsing_dot.dart';
 import '../providers/trip_provider.dart';
 import '../../domain/entities/trip_entity.dart';
@@ -463,23 +464,6 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Row(
                           children: [
-                            // Avatar
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: AppColors.card(context),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.person,
-                                color: AppColors.textSecondary(context),
-                                size: 22,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-
-                            // Nombre real
                             Expanded(
                               child: Consumer(
                                 builder: (context, ref, _) {
@@ -489,9 +473,21 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
                                     data: (n) => n,
                                     orElse: () => '...',
                                   );
-                                  return Text(
-                                    name,
-                                    style: AppTextStyles.bodyMedium,
+                                  return Row(
+                                    children: [
+                                      MemberAvatar(
+                                        userId: member.userId,
+                                        name: name,
+                                        size: 44,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          name,
+                                          style: AppTextStyles.bodyMedium,
+                                        ),
+                                      ),
+                                    ],
                                   );
                                 },
                               ),

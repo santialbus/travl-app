@@ -37,6 +37,7 @@ class FirebaseConstants {
   static const String tripEndDateField = 'endDate';
   static const String tripOwnerIdField = 'ownerId';
   static const String tripMembersField = 'members';
+  static const String tripCohostIdsField = 'cohostIds';
   static const String tripInviteCodeField = 'inviteCode';
   static const String tripCoverImageField = 'coverImage';
   static const String tripCreatedAtField = 'createdAt';

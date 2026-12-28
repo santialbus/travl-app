@@ -57,7 +57,7 @@ class _QrScannerPageState extends ConsumerState<QrScannerPage> {
     setState(() => _isDetected = true);
     HapticFeedback.heavyImpact();
 
-    final formattedCode = InviteCodeGenerator.format(code);
+    final formattedCode = InviteCodeGenerator.normalize(code);
 
     if (!InviteCodeGenerator.isValid(formattedCode)) {
       ScaffoldMessenger.of(context).showSnackBar(

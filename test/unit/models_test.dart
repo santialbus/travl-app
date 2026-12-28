@@ -78,6 +78,26 @@ void main() {
       final map = trip.toMap();
       expect(map[FirebaseConstants.tripStartDateField], isA<Timestamp>());
       expect(map[FirebaseConstants.tripMembersField], isA<List>());
+      expect(map[FirebaseConstants.tripCohostIdsField], isEmpty);
+    });
+
+    test('toMap writes cohostIds from members with the cohost role', () {
+      final trip = TripModel(
+        id: 'trip-1',
+        name: 'Lisbon',
+        destination: 'Portugal',
+        startDate: DateTime.utc(2026, 6, 1),
+        endDate: DateTime.utc(2026, 6, 5),
+        ownerId: 'user-1',
+        members: [
+          memberModel(userId: 'user-1', role: 'host'),
+          memberModel(userId: 'user-2', role: 'cohost'),
+        ],
+        inviteCode: 'TRVL-8K2M9Q',
+        createdAt: createdAt,
+      );
+
+      expect(trip.toMap()[FirebaseConstants.tripCohostIdsField], ['user-2']);
     });
 
     test('copyWith updates selected fields', () {

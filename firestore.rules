@@ -10,6 +10,45 @@ service cloud.firestore {
       return signedIn() && request.auth.uid in trip(tripId).memberIds;
     }
 
+    function memberHasRole(members, uid, role, i) {
+      return members.size() > i
+        && members[i].userId == uid
+        && members[i].role == role;
+    }
+
+    // Firestore rules cannot loop, so co-host checks inspect a bounded
+    // prefix of the members list. cohostIds covers the same lookup when
+    // the field is present on newer trip documents.
+    function membersHaveRole(members, uid, role) {
+      return memberHasRole(members, uid, role, 0)
+        || memberHasRole(members, uid, role, 1)
+        || memberHasRole(members, uid, role, 2)
+        || memberHasRole(members, uid, role, 3)
+        || memberHasRole(members, uid, role, 4)
+        || memberHasRole(members, uid, role, 5)
+        || memberHasRole(members, uid, role, 6)
+        || memberHasRole(members, uid, role, 7)
+        || memberHasRole(members, uid, role, 8)
+        || memberHasRole(members, uid, role, 9)
+        || memberHasRole(members, uid, role, 10)
+        || memberHasRole(members, uid, role, 11)
+        || memberHasRole(members, uid, role, 12)
+        || memberHasRole(members, uid, role, 13)
+        || memberHasRole(members, uid, role, 14)
+        || memberHasRole(members, uid, role, 15)
+        || memberHasRole(members, uid, role, 16)
+        || memberHasRole(members, uid, role, 17)
+        || memberHasRole(members, uid, role, 18)
+        || memberHasRole(members, uid, role, 19);
+    }
+
+    function isCohostUser() {
+      return signedIn() && (
+        request.auth.uid in resource.data.get('cohostIds', [])
+        || membersHaveRole(resource.data.members, request.auth.uid, 'cohost')
+      );
+    }
+
     // Privado: email y preferencias
     match /users/{userId} {
       allow read, write: if signedIn() && request.auth.uid == userId;
@@ -27,8 +66,16 @@ service cloud.firestore {
       allow create: if signedIn()
         && trip(request.resource.data.tripId).ownerId == request.auth.uid
         && trip(request.resource.data.tripId).inviteCode == code;
-      allow delete: if signedIn()
-        && trip(resource.data.tripId).ownerId == request.auth.uid;
+      // Missing invite-code docs have a null resource; allow the no-op delete
+      // so trip deletion still succeeds for legacy trips.
+      allow delete: if signedIn() && (
+        resource == null
+        || (
+          resource.data.tripId is string
+          && exists(/databases/$(database)/documents/trips/$(resource.data.tripId))
+          && trip(resource.data.tripId).ownerId == request.auth.uid
+        )
+      );
     }
 
     match /trips/{tripId} {
@@ -40,7 +87,7 @@ service cloud.firestore {
         && request.resource.data.members.size() == 1;
 
       allow update: if signedIn()
-        && (isHost() || setsCountry() || joins() || leaves());
+        && (isHost() || isCohost() || setsCountry() || joins() || leaves());
 
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
 
@@ -50,6 +97,18 @@ service cloud.firestore {
       function isHost() {
         return resource.data.ownerId == request.auth.uid
           && !changed().hasAny(['ownerId', 'inviteCode'])
+          && request.auth.uid in request.resource.data.memberIds;
+      }
+      function isCohost() {
+        return isCohostUser()
+          && !changed().hasAny([
+            'ownerId',
+            'inviteCode',
+            'members',
+            'memberIds',
+            'cohostIds',
+            'joinCode'
+          ])
           && request.auth.uid in request.resource.data.memberIds;
       }
       function setsCountry() {
@@ -76,14 +135,22 @@ service cloud.firestore {
       function leaves() {
         return request.auth.uid in resource.data.memberIds
           && resource.data.ownerId != request.auth.uid
-          && changed().hasOnly(['members', 'memberIds'])
+          && (
+            changed().hasOnly(['members', 'memberIds'])
+            || changed().hasOnly(['members', 'memberIds', 'cohostIds'])
+          )
           && request.resource.data.memberIds
               == resource.data.memberIds.removeAll([request.auth.uid])
           && request.resource.data.members.size()
               == resource.data.members.size() - 1
           && resource.data.members.hasAll(request.resource.data.members)
           && resource.data.members.removeAll(request.resource.data.members)[0].userId
-              == request.auth.uid;
+              == request.auth.uid
+          && (
+            !changed().hasAny(['cohostIds'])
+            || request.resource.data.cohostIds
+                == resource.data.get('cohostIds', []).removeAll([request.auth.uid])
+          );
       }
     }
 

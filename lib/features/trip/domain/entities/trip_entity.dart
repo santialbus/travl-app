@@ -32,6 +32,13 @@ class TripEntity {
   bool isMember(String userId) {
     return members.any((member) => member.userId == userId);
   }
+
+  bool isCoHost(String userId) {
+    return members.any((member) => member.userId == userId && member.isCoHost);
+  }
+
+  bool canEditTripDetails(String userId) =>
+      isOwner(userId) || isCoHost(userId);
 }
 
 class MemberPermissions {
@@ -130,6 +137,7 @@ class MemberEntity {
   bool get canAddExpenses => true; // todos pueden
   bool get canAddChecklistItems => true; // todos pueden
   bool get canInviteMembers => isHost || isCoHost;
+  bool get canEditTripDetails => isHost || isCoHost;
   bool get canDeleteTrip => isHost; // solo host
   bool get canManageRoles => isHost; // solo host
 }

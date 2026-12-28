@@ -52,6 +52,10 @@ class TripModel extends TripEntity {
       FirebaseConstants.tripMembersField:
           members.map((m) => (m as MemberModel).toMap()).toList(),
       'memberIds': members.map((m) => m.userId).toList(),
+      FirebaseConstants.tripCohostIdsField: members
+          .where((m) => m.role == 'cohost')
+          .map((m) => m.userId)
+          .toList(),
       FirebaseConstants.tripInviteCodeField: inviteCode,
       FirebaseConstants.tripCoverImageField: coverImage,
       FirebaseConstants.tripCreatedAtField: Timestamp.fromDate(createdAt),

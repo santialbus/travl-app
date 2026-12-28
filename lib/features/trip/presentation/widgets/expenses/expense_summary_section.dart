@@ -11,6 +11,7 @@ import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../domain/entities/expense_entity.dart';
 import '../../providers/users_provider.dart';
 import '../../providers/settlement_provider.dart';
+import '../member_avatar.dart';
 import 'expense_currency.dart';
 
 class ExpenseSummarySection extends ConsumerStatefulWidget {
@@ -534,19 +535,10 @@ class ExpenseSummarySectionState extends ConsumerState<ExpenseSummarySection> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Row(
                   children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: AppColors.card(context),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Text(
-                          name.isNotEmpty ? name[0].toUpperCase() : '?',
-                          style: AppTextStyles.labelLarge,
-                        ),
-                      ),
+                    MemberAvatar(
+                      userId: userId,
+                      name: name,
+                      size: 36,
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -633,24 +625,14 @@ class ExpenseSummarySectionState extends ConsumerState<ExpenseSummarySection> {
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Row(
                             children: [
-                              Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  color:
-                                      AppColors.error.withValues(alpha: 0.15),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    fromName.isNotEmpty
-                                        ? fromName[0].toUpperCase()
-                                        : '?',
-                                    style: AppTextStyles.labelMedium.copyWith(
-                                      color: AppColors.error,
-                                    ),
-                                  ),
-                                ),
+                              MemberAvatar(
+                                userId: debt['from'] as String,
+                                name: fromName,
+                                size: 32,
+                                backgroundColor:
+                                    AppColors.error.withValues(alpha: 0.15),
+                                foregroundColor: AppColors.error,
+                                textStyle: AppTextStyles.labelMedium,
                               ),
                               const SizedBox(width: 8),
                               Icon(
@@ -659,24 +641,14 @@ class ExpenseSummarySectionState extends ConsumerState<ExpenseSummarySection> {
                                 color: AppColors.textTertiary(context),
                               ),
                               const SizedBox(width: 8),
-                              Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  color:
-                                      AppColors.success.withValues(alpha: 0.15),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    toName.isNotEmpty
-                                        ? toName[0].toUpperCase()
-                                        : '?',
-                                    style: AppTextStyles.labelMedium.copyWith(
-                                      color: AppColors.success,
-                                    ),
-                                  ),
-                                ),
+                              MemberAvatar(
+                                userId: debt['to'] as String,
+                                name: toName,
+                                size: 32,
+                                backgroundColor:
+                                    AppColors.success.withValues(alpha: 0.15),
+                                foregroundColor: AppColors.success,
+                                textStyle: AppTextStyles.labelMedium,
                               ),
                               const SizedBox(width: 12),
                               Expanded(

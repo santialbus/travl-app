@@ -30,12 +30,14 @@ class _JoinTripDialogState extends ConsumerState<JoinTripDialog> {
   }
 
   Future<void> _joinTrip() async {
-    final code = _codeController.text.trim();
+    final rawCode = _codeController.text.trim();
 
-    if (code.isEmpty) {
+    if (rawCode.isEmpty) {
       _showError(context.tr('enter_invite_code_error_join_trip'));
       return;
     }
+
+    final code = InviteCodeGenerator.normalize(rawCode);
 
     if (!InviteCodeGenerator.isValid(code)) {
       _showError(context.tr('invalid_invite_code_join_trip'));

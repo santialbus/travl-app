@@ -11,7 +11,11 @@ import 'package:travl/features/trip/data/models/activity_model.dart';
 import 'package:travl/features/trip/domain/entities/activity_entity.dart';
 import 'package:travl/features/trip/domain/entities/day_entity.dart';
 import 'package:travl/features/trip/domain/entities/trip_entity.dart';
+import 'package:travl/features/notifications/data/datasources/notification_remote_datasource.dart';
+import 'package:travl/features/trip/domain/entities/checklist_item_entity.dart';
+import 'package:travl/features/trip/domain/repositories/checklist_repository.dart';
 import 'package:travl/features/trip/domain/repositories/trip_repository.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'fixtures.dart';
 
@@ -188,6 +192,15 @@ class FakeActivityRemoteDataSource extends ActivityRemoteDataSource {
     );
   }
 
+  int deleteCalls = 0;
+  String? lastDeletedId;
+
+  @override
+  Future<void> deleteActivity(String activityId) async {
+    deleteCalls++;
+    lastDeletedId = activityId;
+  }
+
   @override
   Future<void> updateActivity({
     required String activityId,
@@ -231,7 +244,10 @@ class FakeTripRepository implements TripRepository {
   String? joinError;
   int createCalls = 0;
   int joinCalls = 0;
+  int deleteCalls = 0;
+  int leaveCalls = 0;
   String? lastJoinCode;
+  String? lastDeletedTripId;
 
   @override
   Future<TripEntity> createTrip({
@@ -290,10 +306,15 @@ class FakeTripRepository implements TripRepository {
   }) async {}
 
   @override
-  Future<void> deleteTrip(String tripId) async {}
+  Future<void> deleteTrip(String tripId) async {
+    deleteCalls++;
+    lastDeletedTripId = tripId;
+  }
 
   @override
-  Future<void> leaveTrip(String tripId, String userId) async {}
+  Future<void> leaveTrip(String tripId, String userId) async {
+    leaveCalls++;
+  }
 
   @override
   Future<void> updateMemberRole({
@@ -301,4 +322,112 @@ class FakeTripRepository implements TripRepository {
     required String userId,
     required String newRole,
   }) async {}
+}
+
+class FakeChecklistRepository implements ChecklistRepository {
+  FakeChecklistRepository({List<ChecklistItemEntity>? items})
+      : items = List<ChecklistItemEntity>.of(items ?? const []);
+
+  final List<ChecklistItemEntity> items;
+  final _controller =
+      StreamController<List<ChecklistItemEntity>>.broadcast();
+  int deleteCalls = 0;
+  String? lastDeletedId;
+
+  void _emit() => _controller.add(List<ChecklistItemEntity>.of(items));
+
+  @override
+  Stream<List<ChecklistItemEntity>> getTripChecklist(String tripId) async* {
+    yield List<ChecklistItemEntity>.of(items);
+    yield* _controller.stream;
+  }
+
+  @override
+  Future<ChecklistItemEntity> createItem({
+    required String tripId,
+    required String title,
+    required ChecklistType type,
+    String? assignedTo,
+  }) async {
+    final item = ChecklistItemEntity(
+      id: 'item-${items.length + 1}',
+      tripId: tripId,
+      title: title,
+      isDone: false,
+      type: type,
+      createdAt: DateTime.utc(2026, 6, 1),
+      assignedTo: assignedTo,
+    );
+    items.add(item);
+    _emit();
+    return item;
+  }
+
+  @override
+  Future<void> updateItem({
+    required String itemId,
+    required String title,
+    required ChecklistType type,
+    String? assignedTo,
+  }) async {}
+
+  @override
+  Future<void> toggleItem(String itemId, bool isDone) async {}
+
+  @override
+  Future<void> deleteItem(String itemId) async {
+    deleteCalls++;
+    lastDeletedId = itemId;
+    items.removeWhere((item) => item.id == itemId);
+    _emit();
+  }
+
+  Future<void> dispose() => _controller.close();
+}
+
+class FakeNotificationRemoteDataSource extends NotificationRemoteDataSource {
+  @override
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> getExpensesSince(
+    String tripId,
+    DateTime since,
+    DateTime until,
+  ) async =>
+      const [];
+
+  @override
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> getActivitiesSince(
+    String tripId,
+    DateTime since,
+    DateTime until,
+  ) async =>
+      const [];
+
+  @override
+  Future<List<Map<String, dynamic>>> getMembersSince(
+    String tripId,
+    DateTime since,
+    DateTime until,
+  ) async =>
+      const [];
+
+  @override
+  Stream<DocumentSnapshot<Map<String, dynamic>>> watchNewExpenses(
+    String tripId, {
+    DateTime? after,
+  }) =>
+      const Stream.empty();
+
+  @override
+  Stream<DocumentSnapshot<Map<String, dynamic>>> watchNewActivities(
+    String tripId, {
+    DateTime? after,
+  }) =>
+      const Stream.empty();
+
+  @override
+  Stream<List<Map<String, dynamic>>> watchNewMembers(
+    String tripId, {
+    DateTime? after,
+  }) =>
+      const Stream.empty();
 }
