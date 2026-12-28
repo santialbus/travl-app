@@ -7,7 +7,7 @@ final userAvatarProvider =
     FutureProvider.family<UserAvatar?, String>((ref, userId) async {
   try {
     final doc = await FirebaseFirestore.instance
-        .collection(FirebaseConstants.usersCollection)
+        .collection('publicProfiles')
         .doc(userId)
         .get();
 

@@ -17,16 +17,34 @@ class ActivityRemoteDataSource {
 
   // Get activities for a day
   Stream<List<ActivityModel>> getDayActivities(String dayId) {
+    // Las reglas exigen filtrar por tripId: se toma del propio día.
+    return Stream.fromFuture(_firestore
+            .collection(FirebaseConstants.daysCollection)
+            .doc(dayId)
+            .get())
+        .asyncExpand((day) => _dayQuery(day.data()!['tripId'] as String, dayId)
+            .snapshots()
+            .map((snapshot) => snapshot.docs
+                .map((doc) => ActivityModel.fromFirestore(doc))
+                .toList()
+              ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex))));
+  }
+
+  Query<Map<String, dynamic>> _dayQuery(String tripId, String dayId) {
     return _firestore
         .collection(FirebaseConstants.activitiesCollection)
-        .where('dayId', isEqualTo: dayId)
-        .orderBy('orderIndex')
-        .snapshots()
-        .map((snapshot) {
-      return snapshot.docs
-          .map((doc) => ActivityModel.fromFirestore(doc))
-          .toList();
-    });
+        .where('tripId', isEqualTo: tripId)
+        .where('dayId', isEqualTo: dayId);
+  }
+
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _dayDocs(
+    String tripId,
+    String dayId,
+  ) async {
+    final snapshot = await _dayQuery(tripId, dayId).get();
+    return snapshot.docs.toList()
+      ..sort((a, b) => (a.data()['orderIndex'] as num? ?? 0)
+          .compareTo(b.data()['orderIndex'] as num? ?? 0));
   }
 
   // Get all activities for a trip
@@ -63,12 +81,9 @@ class ActivityRemoteDataSource {
     try {
       final activityId = _uuid.v4();
 
-      final existingActivities = await _firestore
-          .collection(FirebaseConstants.activitiesCollection)
-          .where('dayId', isEqualTo: dayId)
-          .get();
+      final existingActivities = await _dayDocs(tripId, dayId);
 
-      final orderIndex = existingActivities.docs.length;
+      final orderIndex = existingActivities.length;
 
       final mapsUrl = MapsUrls.hasMapTarget(
         locationName: locationName,
@@ -198,15 +213,11 @@ class ActivityRemoteDataSource {
 
       final activity = ActivityModel.fromFirestore(activityDoc);
 
-      final remainingActivities = await _firestore
-          .collection(FirebaseConstants.activitiesCollection)
-          .where('dayId', isEqualTo: activity.dayId)
-          .orderBy('orderIndex')
-          .get();
+      final remainingActivities =
+          await _dayDocs(activity.tripId, activity.dayId);
 
-      final remainingDocs = remainingActivities.docs
-          .where((doc) => doc.id != activityId)
-          .toList();
+      final remainingDocs =
+          remainingActivities.where((doc) => doc.id != activityId).toList();
 
       final batch = _firestore.batch();
 
@@ -283,22 +294,14 @@ class ActivityRemoteDataSource {
 
       if (oldDayId == newDayId) return;
 
-      final oldDayActivities = await _firestore
-          .collection(FirebaseConstants.activitiesCollection)
-          .where('dayId', isEqualTo: oldDayId)
-          .orderBy('orderIndex')
-          .get();
+      final oldDayActivities = await _dayDocs(activity.tripId, oldDayId);
 
-      final newDayActivities = await _firestore
-          .collection(FirebaseConstants.activitiesCollection)
-          .where('dayId', isEqualTo: newDayId)
-          .orderBy('orderIndex')
-          .get();
+      final newDayActivities = await _dayDocs(activity.tripId, newDayId);
 
       final batch = _firestore.batch();
 
       final remainingOldActivities =
-          oldDayActivities.docs.where((doc) => doc.id != activityId).toList();
+          oldDayActivities.where((doc) => doc.id != activityId).toList();
 
       for (int i = 0; i < remainingOldActivities.length; i++) {
         batch.update(
@@ -309,7 +312,7 @@ class ActivityRemoteDataSource {
 
       final targetActivities =
           List<QueryDocumentSnapshot<Map<String, dynamic>>>.from(
-        newDayActivities.docs,
+        newDayActivities,
       );
 
       final insertIndex = newOrderIndex.clamp(0, targetActivities.length);

@@ -144,6 +144,8 @@ class AuthRemoteDataSource {
           .collection(FirebaseConstants.usersCollection)
           .doc(firebaseUser.uid)
           .set(userModel.toFirestore(), SetOptions(merge: false));
+      await _publishProfile(
+          firebaseUser.uid, {FirebaseConstants.userNameField: name});
 
       return userModel;
     } on FirebaseAuthException {
@@ -177,12 +179,22 @@ class AuthRemoteDataSource {
     });
   }
 
+  /// Lo único que ven otros usuarios: nombre y avatar.
+  Future<void> _publishProfile(String uid, Map<String, dynamic> data) {
+    return _firestore
+        .collection('publicProfiles')
+        .doc(uid)
+        .set(data, SetOptions(merge: true));
+  }
+
   // Helper: Save user to Firestore
   Future<void> _saveUserToFirestore(UserModel user) async {
     final userRef =
         _firestore.collection(FirebaseConstants.usersCollection).doc(user.id);
 
     final userDoc = await userRef.get();
+    await _publishProfile(
+        user.id, {FirebaseConstants.userNameField: user.name});
 
     if (!userDoc.exists) {
       // New user - create document
@@ -211,6 +223,7 @@ class AuthRemoteDataSource {
           .collection(FirebaseConstants.usersCollection)
           .doc(user.uid)
           .update({FirebaseConstants.userNameField: name});
+      await _publishProfile(user.uid, {FirebaseConstants.userNameField: name});
     } catch (e) {
       throw Exception('Failed to update name: $e');
     }
@@ -271,6 +284,7 @@ class AuthRemoteDataSource {
           .collection(FirebaseConstants.usersCollection)
           .doc(user.uid)
           .update(avatarData);
+      await _publishProfile(user.uid, avatarData);
     } catch (e) {
       throw Exception('Failed to update avatar: $e');
     }
