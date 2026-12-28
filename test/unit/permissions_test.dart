@@ -30,6 +30,7 @@ void main() {
       expect(cohost.canDeleteActivities, isTrue);
       expect(cohost.canManageRoles, isFalse);
       expect(cohost.canDeleteTrip, isFalse);
+      expect(cohost.canEditTripDetails, isTrue);
     });
 
     test('member can add content but cannot invite, edit or delete', () {
@@ -54,6 +55,10 @@ void main() {
       expect(trip.isOwner('user-3'), isFalse);
       expect(trip.isMember('user-3'), isTrue);
       expect(trip.isMember('stranger'), isFalse);
+      expect(trip.isCoHost('user-2'), isTrue);
+      expect(trip.canEditTripDetails('user-1'), isTrue);
+      expect(trip.canEditTripDetails('user-2'), isTrue);
+      expect(trip.canEditTripDetails('user-3'), isFalse);
     });
 
     test('identifies the host who cannot leave the trip', () {

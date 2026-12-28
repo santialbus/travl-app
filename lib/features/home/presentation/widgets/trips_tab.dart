@@ -391,6 +391,7 @@ class _TripCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isOwner = trip.ownerId == userId;
+    final canEditTrip = trip.canEditTripDetails(userId);
     final now = DateTime.now();
     final isOngoing =
         AppDateUtils.isTripOngoing(trip.startDate, trip.endDate, now);
@@ -440,7 +441,7 @@ class _TripCard extends ConsumerWidget {
       ),
       confirmDismiss: (direction) async {
         if (direction == DismissDirection.startToEnd) {
-          if (!isOwner) return false;
+          if (!canEditTrip) return false;
           HapticFeedback.selectionClick();
           Future.delayed(Duration.zero, () {
             if (context.mounted) {
@@ -534,8 +535,76 @@ class _TripCard extends ConsumerWidget {
         isUpcoming: isUpcoming,
         isArchived: isArchived,
         onTap: onTap,
+        canEditTrip: canEditTrip,
+        isOwner: isOwner,
+        onEdit: () {
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: AppColors.surface(context),
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            builder: (context) => EditTripBottomSheet(trip: trip),
+          );
+        },
+        onDeleteOrLeave: () => _confirmDeleteOrLeave(context, ref, isOwner),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteOrLeave(
+    BuildContext context,
+    WidgetRef ref,
+    bool isOwner,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface(dialogContext),
+        title: Text(
+          isOwner ? ref.tr('delete_trip_q') : ref.tr('leave_trip_q'),
+          style: AppTextStyles.h4,
+        ),
+        content: Text(
+          isOwner
+              ? ref.tr('delete_trip_desc', params: {'name': trip.name})
+              : ref.tr('leave_trip_desc', params: {'name': trip.name}),
+          style: AppTextStyles.bodyMedium
+              .copyWith(color: AppColors.textSecondary(dialogContext)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(ref.tr('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              isOwner ? ref.tr('delete') : ref.tr('leave'),
+              style: TextStyle(color: AppColors.error),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    onDeleted?.call();
+    if (isOwner) {
+      ref.read(tripControllerProvider.notifier).deleteTrip(trip.id);
+      showBottomSnackBar(
+        context,
+        ref.tr('trip_deleted', params: {'name': trip.name}),
+      );
+    } else {
+      ref.read(tripControllerProvider.notifier).leaveTrip(trip.id, userId);
+      showBottomSnackBar(
+        context,
+        ref.tr('left_trip', params: {'name': trip.name}),
+      );
+    }
   }
 }
 
@@ -548,6 +617,10 @@ class _TripCardContent extends StatefulWidget {
   final bool isUpcoming;
   final bool isArchived;
   final VoidCallback onTap;
+  final bool canEditTrip;
+  final bool isOwner;
+  final VoidCallback onEdit;
+  final VoidCallback onDeleteOrLeave;
 
   const _TripCardContent({
     required this.trip,
@@ -556,6 +629,10 @@ class _TripCardContent extends StatefulWidget {
     required this.isUpcoming,
     required this.isArchived,
     required this.onTap,
+    required this.canEditTrip,
+    required this.isOwner,
+    required this.onEdit,
+    required this.onDeleteOrLeave,
   });
 
   @override
@@ -659,6 +736,40 @@ class _TripCardContentState extends State<_TripCardContent>
                     ),
                     const Spacer(),
                     _MemberAvatars(count: widget.trip.members.length),
+                    PopupMenuButton<String>(
+                      key: Key('trip-menu-${widget.trip.id}'),
+                      tooltip: context.tr('edit'),
+                      padding: EdgeInsets.zero,
+                      icon: Icon(
+                        Icons.more_vert,
+                        color: widget.isDark
+                            ? AppColors.textTertiary(context)
+                            : AppColors.textTertiaryLight,
+                      ),
+                      onSelected: (value) {
+                        if (value == 'edit') {
+                          widget.onEdit();
+                        } else if (value == 'delete') {
+                          widget.onDeleteOrLeave();
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        if (widget.canEditTrip)
+                          PopupMenuItem(
+                            value: 'edit',
+                            child: Text(context.tr('edit')),
+                          ),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text(
+                            widget.isOwner
+                                ? context.tr('delete')
+                                : context.tr('leave'),
+                            style: const TextStyle(color: AppColors.error),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),

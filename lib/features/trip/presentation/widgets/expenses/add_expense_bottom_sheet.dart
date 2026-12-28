@@ -7,6 +7,7 @@ import '../../../../../core/theme/app_text_styles.dart';
 import '../../../domain/entities/expense_entity.dart';
 import '../../providers/expenses_provider.dart';
 import '../../providers/users_provider.dart';
+import '../member_avatar.dart';
 
 class AddExpenseBottomSheet extends ConsumerStatefulWidget {
   final String tripId;
@@ -366,26 +367,16 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(
                       children: [
-                        // Avatar
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.primary.withValues(alpha: 0.15)
-                                : AppColors.card(context),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Center(
-                            child: Text(
-                              name.isNotEmpty ? name[0].toUpperCase() : '?',
-                              style: AppTextStyles.labelLarge.copyWith(
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : AppColors.textSecondary(context),
-                              ),
-                            ),
-                          ),
+                        MemberAvatar(
+                          userId: memberId,
+                          name: name,
+                          size: 36,
+                          backgroundColor: isSelected
+                              ? AppColors.primary.withValues(alpha: 0.15)
+                              : AppColors.card(context),
+                          foregroundColor: isSelected
+                              ? AppColors.primary
+                              : AppColors.textSecondary(context),
                         ),
 
                         const SizedBox(width: 12),

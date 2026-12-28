@@ -311,6 +311,9 @@ class _ChecklistRow extends ConsumerWidget {
           color: AppColors.error,
         ),
       ),
+      onDismissed: (_) {
+        ref.read(checklistControllerProvider.notifier).deleteItem(item.id);
+      },
       child: InkWell(
         onTap: () {
           HapticFeedback.lightImpact();
@@ -383,11 +386,33 @@ class _ChecklistRow extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (!isReadOnly)
+                IconButton(
+                  key: Key('checklist-delete-${item.id}'),
+                  tooltip: context.tr('delete'),
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    Icons.delete_outline,
+                    size: 20,
+                    color: AppColors.textTertiary(context),
+                  ),
+                  onPressed: () => _deleteWithConfirmation(context, ref),
+                ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _deleteWithConfirmation(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final confirmed = await _confirmDelete(context);
+    if (confirmed) {
+      await ref.read(checklistControllerProvider.notifier).deleteItem(item.id);
+    }
   }
 
   Future<void> _showEditSheet(BuildContext context) async {
