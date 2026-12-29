@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -68,25 +69,28 @@ class _PassportBookState extends ConsumerState<PassportBook> {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: PageView.builder(
-              key: const ValueKey('passport-page-view'),
-              controller: _controller,
-              itemCount: pageCount,
-              onPageChanged: (index) => setState(() => _page = index),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return PassportCover(
-                    countryCount: widget.stamps.length,
-                    isEmpty: widget.stamps.isEmpty,
-                    isResolving: widget.isResolving,
+            child: ScrollConfiguration(
+              behavior: const _PassportPagerScrollBehavior(),
+              child: PageView.builder(
+                key: const ValueKey('passport-page-view'),
+                controller: _controller,
+                itemCount: pageCount,
+                onPageChanged: (index) => setState(() => _page = index),
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return PassportCover(
+                      countryCount: widget.stamps.length,
+                      isEmpty: widget.stamps.isEmpty,
+                      isResolving: widget.isResolving,
+                    );
+                  }
+                  return PassportStampPage(
+                    stamps: pages[index - 1],
+                    pageNumber: index,
+                    pageCount: pages.length,
                   );
-                }
-                return PassportStampPage(
-                  stamps: pages[index - 1],
-                  pageNumber: index,
-                  pageCount: pages.length,
-                );
-              },
+                },
+              ),
             ),
           ),
         ),
@@ -114,4 +118,18 @@ class _PassportBookState extends ConsumerState<PassportBook> {
       ],
     );
   }
+}
+
+/// Lets desktop and web users drag the passport pager with a mouse.
+///
+/// Flutter's default scroll behavior ignores mouse drags, which left the
+/// cover stuck on desktop. Touch swiping is unchanged.
+class _PassportPagerScrollBehavior extends MaterialScrollBehavior {
+  const _PassportPagerScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        ...super.dragDevices,
+        PointerDeviceKind.mouse,
+      };
 }

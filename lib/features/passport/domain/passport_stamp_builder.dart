@@ -10,7 +10,8 @@ const int passportStampsPerPage = 4;
 ///
 /// A trip counts once its start date is today or earlier. Future trips and
 /// trips without a usable [TripEntity.countryCode] are ignored. Repeat visits
-/// collapse into a single stamp that keeps the first visit's city and date.
+/// collapse into a single stamp that keeps the first visit's date. The stored
+/// destination country name is kept only as a fallback for unknown codes.
 List<PassportStamp> derivePassportStamps(
   List<TripEntity> trips, {
   DateTime? now,
@@ -40,7 +41,6 @@ List<PassportStamp> derivePassportStamps(
     return PassportStamp(
       countryCode: entry.key,
       countryName: parts.countryName,
-      city: parts.city,
       firstVisitDate: first.startDate,
       visitCount: visits.length,
     );
