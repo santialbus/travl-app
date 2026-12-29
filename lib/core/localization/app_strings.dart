@@ -1599,12 +1599,86 @@ class AppStrings {
       'fr': 'Carte',
       'ja': '地図'
     },
+    'passport_tab': {
+      'en': 'Passport',
+      'es': 'Pasaporte',
+      'de': 'Pass',
+      'fr': 'Passeport',
+      'ja': 'パスポート'
+    },
     'profile_tab': {
       'en': 'Profile',
       'es': 'Perfil',
       'de': 'Profil',
       'fr': 'Profil',
       'ja': 'プロフィール'
+    },
+    'passport_title': {
+      'en': 'My Passport',
+      'es': 'Mi pasaporte',
+      'de': 'Mein Pass',
+      'fr': 'Mon passeport',
+      'ja': 'マイパスポート'
+    },
+    'passport_subtitle': {
+      'en': 'A stamp for every country you have visited',
+      'es': 'Un sello por cada país que has visitado',
+      'de': 'Ein Stempel für jedes Land, das du besucht hast',
+      'fr': 'Un tampon pour chaque pays que vous avez visité',
+      'ja': '訪れた国ごとにスタンプが押されます'
+    },
+    'passport_cover_kicker': {
+      'en': 'TRAVL',
+      'es': 'TRAVL',
+      'de': 'TRAVL',
+      'fr': 'TRAVL',
+      'ja': 'TRAVL'
+    },
+    'passport_cover_title': {
+      'en': 'PASSPORT',
+      'es': 'PASAPORTE',
+      'de': 'REISEPASS',
+      'fr': 'PASSEPORT',
+      'ja': 'パスポート'
+    },
+    'passport_country_visited': {
+      'en': 'country visited',
+      'es': 'país visitado',
+      'de': 'besuchtes Land',
+      'fr': 'pays visité',
+      'ja': '訪れた国'
+    },
+    'passport_countries_visited': {
+      'en': 'countries visited',
+      'es': 'países visitados',
+      'de': 'besuchte Länder',
+      'fr': 'pays visités',
+      'ja': '訪れた国'
+    },
+    'passport_swipe_hint': {
+      'en': 'Swipe to open your stamps',
+      'es': 'Desliza para ver tus sellos',
+      'de': 'Wische, um deine Stempel zu öffnen',
+      'fr': 'Balayez pour voir vos tampons',
+      'ja': 'スワイプしてスタンプを見る'
+    },
+    'passport_empty_description': {
+      'en':
+          'Your passport is empty. Stamps appear after a trip has started.',
+      'es':
+          'Tu pasaporte está vacío. Los sellos aparecen cuando un viaje ya ha empezado.',
+      'de':
+          'Dein Pass ist leer. Stempel erscheinen, sobald eine Reise begonnen hat.',
+      'fr':
+          'Votre passeport est vide. Les tampons apparaissent lorsqu’un voyage a commencé.',
+      'ja': 'パスポートはまだ空です。旅行が始まるとスタンプが追加されます。'
+    },
+    'passport_resolving_countries': {
+      'en': 'Looking up countries for your past trips…',
+      'es': 'Buscando los países de tus viajes anteriores…',
+      'de': 'Länder deiner bisherigen Reisen werden ermittelt…',
+      'fr': 'Recherche des pays de vos voyages précédents…',
+      'ja': '過去の旅行の国を確認しています…'
     },
 
     // ─── Home FAB / Bottom Sheet ─────────────────

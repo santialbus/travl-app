@@ -60,6 +60,27 @@ void main() {
       expect(trip.coverImage, isNull);
       expect(trip.members, hasLength(1));
       expect(trip.numberOfDays, 5);
+      expect(trip.countryCode, isNull);
+    });
+
+    test('parses an optional countryCode', () {
+      final trip = TripModel.fromMap({
+        FirebaseConstants.tripNameField: 'Lisbon',
+        FirebaseConstants.tripDestinationField: 'Lisbon, Portugal',
+        FirebaseConstants.tripCountryCodeField: 'PT',
+        FirebaseConstants.tripStartDateField: ts(DateTime.utc(2026, 6, 1)),
+        FirebaseConstants.tripEndDateField: ts(DateTime.utc(2026, 6, 5)),
+        FirebaseConstants.tripOwnerIdField: 'user-1',
+        FirebaseConstants.tripMembersField: [
+          memberModel(userId: 'user-1', role: 'host').toMap(),
+        ],
+        FirebaseConstants.tripInviteCodeField: 'TRVL-8K2M9Q',
+        FirebaseConstants.tripCoverImageField: null,
+        FirebaseConstants.tripCreatedAtField: ts(createdAt),
+      }, id: 'trip-1');
+
+      expect(trip.countryCode, 'PT');
+      expect(trip.toMap()[FirebaseConstants.tripCountryCodeField], 'PT');
     });
 
     test('toMap writes timestamps and member maps', () {

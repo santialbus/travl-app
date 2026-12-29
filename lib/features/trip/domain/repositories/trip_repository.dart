@@ -6,6 +6,7 @@ abstract class TripRepository {
   Future<TripEntity> createTrip({
     required String name,
     required String destination,
+    String? countryCode,
     required DateTime startDate,
     required DateTime endDate,
     required String ownerId,
@@ -30,8 +31,15 @@ abstract class TripRepository {
     required String tripId,
     required String name,
     required String destination,
+    String? countryCode,
     required DateTime startDate,
     required DateTime endDate,
+  });
+
+  /// Writes only [countryCode] so trip members can satisfy `setsCountry()`.
+  Future<void> setTripCountryCode({
+    required String tripId,
+    required String countryCode,
   });
 
   // Delete trip

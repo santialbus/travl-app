@@ -70,6 +70,7 @@ class TripController extends StateNotifier<TripState> {
   Future<TripEntity?> createTrip({
     required String name,
     required String destination,
+    String? countryCode,
     required DateTime startDate,
     required DateTime endDate,
     required String ownerId,
@@ -79,6 +80,7 @@ class TripController extends StateNotifier<TripState> {
       final trip = await _repository.createTrip(
         name: name,
         destination: destination,
+        countryCode: countryCode,
         startDate: startDate,
         endDate: endDate,
         ownerId: ownerId,
@@ -127,6 +129,7 @@ class TripController extends StateNotifier<TripState> {
     required String tripId,
     required String name,
     required String destination,
+    String? countryCode,
     required DateTime startDate,
     required DateTime endDate,
   }) async {
@@ -136,6 +139,7 @@ class TripController extends StateNotifier<TripState> {
         tripId: tripId,
         name: name,
         destination: destination,
+        countryCode: countryCode,
         startDate: startDate,
         endDate: endDate,
       );

@@ -24,6 +24,7 @@ class _CreateTripPageState extends ConsumerState<CreateTripPage> {
   final _destinationController = TextEditingController();
 
   String? _verifiedDestination;
+  String? _countryCode;
   DateTime? _startDate;
   DateTime? _endDate;
 
@@ -110,6 +111,7 @@ class _CreateTripPageState extends ConsumerState<CreateTripPage> {
     final trip = await ref.read(tripControllerProvider.notifier).createTrip(
           name: _nameController.text.trim(),
           destination: _destinationController.text.trim(),
+          countryCode: _countryCode,
           startDate: _startDate!,
           endDate: _endDate!,
           ownerId: user.id,
@@ -171,9 +173,13 @@ class _CreateTripPageState extends ConsumerState<CreateTripPage> {
                   citiesOnly: true,
                   labelText: context.tr('destination'),
                   hintText: context.tr('destination_hint'),
-                  onPlaceSelected: (_) =>
-                      _verifiedDestination = _destinationController.text,
-                  onManualEdit: () {},
+                  onPlaceSelected: (place) {
+                    _verifiedDestination = _destinationController.text;
+                    _countryCode = place.countryCode;
+                  },
+                  onManualEdit: () {
+                    _countryCode = null;
+                  },
                   validator: (value) =>
                       Validators.destination(
                         value,
