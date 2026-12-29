@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +5,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/passport_stamp.dart';
 import '../../domain/passport_stamp_builder.dart';
+import '../passport_pager_scroll_behavior.dart';
 import 'passport_cover.dart';
 import 'passport_stamp_page.dart';
 
@@ -70,7 +70,7 @@ class _PassportBookState extends ConsumerState<PassportBook> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
             child: ScrollConfiguration(
-              behavior: const _PassportPagerScrollBehavior(),
+              behavior: const PassportPagerScrollBehavior(),
               child: PageView.builder(
                 key: const ValueKey('passport-page-view'),
                 controller: _controller,
@@ -118,18 +118,4 @@ class _PassportBookState extends ConsumerState<PassportBook> {
       ],
     );
   }
-}
-
-/// Lets desktop and web users drag the passport pager with a mouse.
-///
-/// Flutter's default scroll behavior ignores mouse drags, which left the
-/// cover stuck on desktop. Touch swiping is unchanged.
-class _PassportPagerScrollBehavior extends MaterialScrollBehavior {
-  const _PassportPagerScrollBehavior();
-
-  @override
-  Set<PointerDeviceKind> get dragDevices => {
-        ...super.dragDevices,
-        PointerDeviceKind.mouse,
-      };
 }

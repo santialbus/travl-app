@@ -30,8 +30,7 @@ List<PassportStamp> derivePassportStamps(
   }
 
   final stamps = grouped.entries.map((entry) {
-    final visits = [...entry.value]
-      ..sort((a, b) {
+    final visits = [...entry.value]..sort((a, b) {
         final byDate = a.startDate.compareTo(b.startDate);
         if (byDate != 0) return byDate;
         return a.id.compareTo(b.id);
@@ -40,7 +39,7 @@ List<PassportStamp> derivePassportStamps(
     final parts = DestinationParts.parse(first.destination);
     return PassportStamp(
       countryCode: entry.key,
-      countryName: parts.countryName,
+      fallbackName: parts.countryName,
       firstVisitDate: first.startDate,
       visitCount: visits.length,
     );

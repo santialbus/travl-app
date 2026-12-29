@@ -1,12 +1,14 @@
 class PassportStamp {
   final String countryCode;
-  final String countryName;
+
+  /// Stored destination country name, used when [countryCode] is unknown.
+  final String fallbackName;
   final DateTime firstVisitDate;
   final int visitCount;
 
   const PassportStamp({
     required this.countryCode,
-    required this.countryName,
+    required this.fallbackName,
     required this.firstVisitDate,
     required this.visitCount,
   });

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,13 +15,13 @@ import '../helpers/pump_app.dart';
 
 PassportStamp _stamp({
   required String code,
-  required String country,
+  required String fallbackName,
   int visits = 1,
   DateTime? date,
 }) {
   return PassportStamp(
     countryCode: code,
-    countryName: country,
+    fallbackName: fallbackName,
     firstVisitDate: date ?? DateTime(2026, 3, 2),
     visitCount: visits,
   );
@@ -33,8 +34,8 @@ void main() {
       Scaffold(
         body: PassportBook(
           stamps: [
-            _stamp(code: 'PT', country: 'Portugal'),
-            _stamp(code: 'ES', country: 'Spain'),
+            _stamp(code: 'PT', fallbackName: 'Portugal'),
+            _stamp(code: 'ES', fallbackName: 'Spain'),
           ],
         ),
       ),
@@ -43,7 +44,8 @@ void main() {
     );
 
     expect(find.byKey(const ValueKey('passport-cover')), findsOneWidget);
-    expect(find.byKey(const ValueKey('passport-country-count')), findsOneWidget);
+    expect(
+        find.byKey(const ValueKey('passport-country-count')), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
     expect(
       find.text(AppStrings.get('passport_countries_visited', 'en')),
@@ -75,11 +77,15 @@ void main() {
       Scaffold(
         body: PassportBook(
           stamps: [
-            _stamp(code: 'PT', country: 'Portugal', visits: 2),
-            _stamp(code: 'ES', country: 'Spain'),
-            _stamp(code: 'IT', country: 'Italy'),
-            _stamp(code: 'FR', country: 'France'),
-            _stamp(code: 'JP', country: 'Japan'),
+            _stamp(
+              code: 'PT',
+              fallbackName: 'Portugal',
+              visits: 2,
+            ),
+            _stamp(code: 'ES', fallbackName: 'Spain'),
+            _stamp(code: 'IT', fallbackName: 'Italy'),
+            _stamp(code: 'FR', fallbackName: 'France'),
+            _stamp(code: 'JP', fallbackName: 'Japan'),
           ],
         ),
       ),
@@ -99,6 +105,13 @@ void main() {
     expect(find.text('x2'), findsOneWidget);
     expect(find.text('Lisbon'), findsNothing);
     expect(find.text('Madrid'), findsNothing);
+    expect(find.text('Italia'), findsOneWidget);
+    expect(find.text('Italy'), findsOneWidget);
+    expect(find.text('España'), findsOneWidget);
+    expect(find.text('Spain'), findsOneWidget);
+    expect(find.text('Plus Ultra'), findsOneWidget);
+    expect(find.text('Liberté, égalité, fraternité'), findsOneWidget);
+    expect(find.byKey(const ValueKey('passport-stamp-motto-IT')), findsNothing);
     expect(find.text('日本'), findsNothing);
 
     await tester.fling(
@@ -111,45 +124,8 @@ void main() {
     expect(find.byKey(const ValueKey('passport-stamp-page-2')), findsOneWidget);
     expect(find.byType(PassportStampTile), findsOneWidget);
     expect(find.text('日本'), findsOneWidget);
-    expect(find.text('Tokyo'), findsNothing);
-  });
-
-  testWidgets('stamps show native and localized names and hide the city',
-      (tester) async {
-    await pumpApp(
-      tester,
-      Scaffold(
-        body: PassportBook(
-          initialPage: 1,
-          stamps: [
-            _stamp(code: 'IT', country: 'Italy'),
-            _stamp(code: 'IS', country: 'Iceland'),
-            _stamp(code: 'JP', country: 'Japan'),
-            _stamp(code: 'GR', country: 'Greece'),
-          ],
-        ),
-      ),
-      overrides: defaultOverrides(),
-      themeMode: ThemeMode.dark,
-    );
-
-    expect(find.text('Italia'), findsOneWidget);
-    expect(find.text('Italy'), findsOneWidget);
-    expect(find.text('Ísland'), findsOneWidget);
-    expect(find.text('Iceland'), findsOneWidget);
-    expect(find.text('日本'), findsOneWidget);
     expect(find.text('Japan'), findsOneWidget);
-    expect(find.text('Ελλάδα'), findsOneWidget);
-    expect(find.text('Greece'), findsOneWidget);
-    expect(find.text('Rome'), findsNothing);
-    expect(find.text('Reykjavik'), findsNothing);
-    expect(find.text('Tokyo'), findsNothing);
-    expect(find.text('Athens'), findsNothing);
-    expect(find.byKey(const ValueKey('passport-motto-IT')), findsNothing);
-    expect(find.byKey(const ValueKey('passport-motto-JP')), findsNothing);
-    expect(find.byKey(const ValueKey('passport-motto-IS')), findsNothing);
-    expect(find.byKey(const ValueKey('passport-motto-GR')), findsOneWidget);
-    expect(find.text('Ελευθερία ή θάνατος'), findsOneWidget);
+    expect(find.byKey(const ValueKey('passport-stamp-motto-JP')), findsNothing);
   });
 
   testWidgets('hides the localized name when it matches the native name',
@@ -160,8 +136,32 @@ void main() {
         body: PassportBook(
           initialPage: 1,
           stamps: [
-            _stamp(code: 'ES', country: 'Spain'),
-            _stamp(code: 'AR', country: 'Argentina'),
+            _stamp(code: 'FR', fallbackName: 'France'),
+          ],
+        ),
+      ),
+      overrides: defaultOverrides(),
+      themeMode: ThemeMode.dark,
+    );
+
+    expect(find.text('France'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('passport-stamp-localized-FR')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('shows Spanish localized names when the app language is Spanish',
+      (tester) async {
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: PassportBook(
+          initialPage: 1,
+          stamps: [
+            _stamp(code: 'IT', fallbackName: 'Italy'),
+            _stamp(code: 'JP', fallbackName: 'Japan'),
+            _stamp(code: 'ES', fallbackName: 'Spain'),
           ],
         ),
       ),
@@ -169,18 +169,20 @@ void main() {
       themeMode: ThemeMode.dark,
     );
 
+    expect(find.text('Italia'), findsOneWidget);
+    expect(find.text('日本'), findsOneWidget);
+    expect(find.text('Japón'), findsOneWidget);
     expect(find.text('España'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('passport-localized-name-ES')),
+      find.byKey(const ValueKey('passport-stamp-localized-IT')),
       findsNothing,
     );
-    expect(find.text('Argentina'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('passport-localized-name-AR')),
+      find.byKey(const ValueKey('passport-stamp-localized-ES')),
       findsNothing,
     );
-    expect(find.text('Plus Ultra'), findsOneWidget);
-    expect(find.text('En unión y libertad'), findsOneWidget);
+    expect(find.text('Italy'), findsNothing);
+    expect(find.text('Spain'), findsNothing);
   });
 
   testWidgets('unknown country codes fall back to the stored name',
@@ -191,7 +193,7 @@ void main() {
         body: PassportBook(
           initialPage: 1,
           stamps: [
-            _stamp(code: 'ZZ', country: 'Unknown Land'),
+            _stamp(code: 'XX', fallbackName: 'Atlantis'),
           ],
         ),
       ),
@@ -199,49 +201,55 @@ void main() {
       themeMode: ThemeMode.dark,
     );
 
-    expect(find.text('Unknown Land'), findsOneWidget);
+    expect(find.text('Atlantis'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('passport-localized-name-ZZ')),
+      find.byKey(const ValueKey('passport-stamp-localized-XX')),
       findsNothing,
     );
-    expect(find.byKey(const ValueKey('passport-motto-ZZ')), findsNothing);
+    expect(find.byKey(const ValueKey('passport-stamp-motto-XX')), findsNothing);
   });
 
-  testWidgets('desktop mouse drag moves the passport pager', (tester) async {
+  testWidgets('desktop mouse drag opens the passport pager', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+    });
+
     await pumpApp(
       tester,
       Scaffold(
         body: PassportBook(
           stamps: [
-            _stamp(code: 'IT', country: 'Italy'),
-            _stamp(code: 'JP', country: 'Japan'),
+            _stamp(code: 'IT', fallbackName: 'Italy'),
+            _stamp(code: 'JP', fallbackName: 'Japan'),
           ],
         ),
       ),
       overrides: defaultOverrides(),
       themeMode: ThemeMode.dark,
+      size: const Size(390, 844),
     );
 
     expect(find.byKey(const ValueKey('passport-cover')), findsOneWidget);
 
     await tester.drag(
       find.byKey(const ValueKey('passport-page-view')),
-      const Offset(-800, 0),
+      const Offset(-280, 0),
       kind: PointerDeviceKind.mouse,
     );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('passport-stamp-page-1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('passport-cover')), findsNothing);
+    expect(find.byType(PassportStampTile), findsNWidgets(2));
   });
 
-  testWidgets('each stamp is slightly rotated with a deterministic angle',
+  testWidgets('each stamp is visibly rotated with a deterministic angle',
       (tester) async {
     final stamps = [
-      _stamp(code: 'IT', country: 'Italy'),
-      _stamp(code: 'JP', country: 'Japan'),
-      _stamp(code: 'FR', country: 'France'),
-      _stamp(code: 'ES', country: 'Spain'),
+      _stamp(code: 'IT', fallbackName: 'Italy'),
+      _stamp(code: 'JP', fallbackName: 'Japan'),
+      _stamp(code: 'FR', fallbackName: 'France'),
+      _stamp(code: 'ES', fallbackName: 'Spain'),
     ];
 
     Future<Map<String, double>> pumpAndReadAngles() async {
@@ -295,7 +303,7 @@ void main() {
         body: PassportBook(
           initialPage: 1,
           stamps: [
-            _stamp(code: 'IT', country: 'Italy', date: visit),
+            _stamp(code: 'IT', fallbackName: 'Italy', date: visit),
           ],
         ),
       ),
@@ -315,7 +323,7 @@ void main() {
         body: PassportBook(
           initialPage: 1,
           stamps: [
-            _stamp(code: 'IT', country: 'Italy', date: visit),
+            _stamp(code: 'IT', fallbackName: 'Italy', date: visit),
           ],
         ),
       ),

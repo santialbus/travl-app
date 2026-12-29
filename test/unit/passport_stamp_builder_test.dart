@@ -36,7 +36,7 @@ void main() {
 
     expect(stamps, hasLength(2));
     expect(stamps.first.countryCode, 'PT');
-    expect(stamps.first.countryName, 'Portugal');
+    expect(stamps.first.fallbackName, 'Portugal');
     expect(stamps.first.firstVisitDate, DateTime(2026, 3, 2));
     expect(stamps.first.visitCount, 2);
     expect(stamps.last.countryCode, 'ES');
@@ -100,7 +100,7 @@ void main() {
 
     expect(stamps, hasLength(1));
     expect(stamps.single.countryCode, 'JP');
-    expect(stamps.single.countryName, 'Japan');
+    expect(stamps.single.fallbackName, 'Japan');
   });
 
   test('paginates stamps four per page', () {

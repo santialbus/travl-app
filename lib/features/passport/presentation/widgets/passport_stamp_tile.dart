@@ -5,7 +5,7 @@ import '../../../../core/providers/locale_provider.dart';
 import '../../../../core/utils/country_flags.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../domain/passport_stamp.dart';
-import '../../domain/passport_stamp_labels.dart';
+import '../../domain/passport_stamp_copy.dart';
 import '../painters/passport_stamp_painter.dart';
 import '../passport_stamp_fonts.dart';
 import 'country_flag.dart';
@@ -27,9 +27,9 @@ class PassportStampTile extends ConsumerWidget {
     final ink = _inkColors[stampInkIndex(stamp.countryCode)];
     final rotation = stampRotationRadians(stamp.countryCode);
     final languageCode = ref.watch(effectiveLanguageCodeProvider);
-    final labels = resolvePassportStampLabels(
+    final copy = resolvePassportStampCopy(
       countryCode: stamp.countryCode,
-      fallbackName: stamp.countryName,
+      fallbackName: stamp.fallbackName,
       languageCode: languageCode,
     );
 
@@ -63,9 +63,9 @@ class PassportStampTile extends ConsumerWidget {
                         SizedBox(height: side * 0.025),
                         _StampLine(
                           key: ValueKey(
-                            'passport-native-name-${stamp.countryCode}',
+                            'passport-stamp-native-${stamp.countryCode}',
                           ),
-                          text: labels.nativeName,
+                          text: copy.nativeName,
                           maxLines: 2,
                           style: passportStampTextStyle(
                             color: ink,
@@ -74,13 +74,13 @@ class PassportStampTile extends ConsumerWidget {
                             letterSpacing: 0.2,
                           ),
                         ),
-                        if (labels.localizedName != null) ...[
+                        if (copy.localizedName != null) ...[
                           SizedBox(height: side * 0.008),
                           _StampLine(
                             key: ValueKey(
-                              'passport-localized-name-${stamp.countryCode}',
+                              'passport-stamp-localized-${stamp.countryCode}',
                             ),
-                            text: labels.localizedName!,
+                            text: copy.localizedName!,
                             maxLines: 1,
                             style: passportStampTextStyle(
                               color: ink.withValues(alpha: 0.9),
@@ -89,13 +89,13 @@ class PassportStampTile extends ConsumerWidget {
                             ),
                           ),
                         ],
-                        if (labels.motto != null) ...[
+                        if (copy.motto != null) ...[
                           SizedBox(height: side * 0.01),
                           _StampLine(
                             key: ValueKey(
-                              'passport-motto-${stamp.countryCode}',
+                              'passport-stamp-motto-${stamp.countryCode}',
                             ),
-                            text: labels.motto!,
+                            text: copy.motto!,
                             maxLines: 2,
                             style: passportStampTextStyle(
                               color: ink.withValues(alpha: 0.82),
