@@ -7,6 +7,7 @@ import '../../../../core/utils/date_utils.dart';
 import '../../domain/passport_stamp.dart';
 import '../../domain/passport_stamp_copy.dart';
 import '../painters/passport_stamp_painter.dart';
+import '../passport_stamp_fonts.dart';
 import 'country_flag.dart';
 
 const _inkColors = <Color>[
@@ -14,29 +15,6 @@ const _inkColors = <Color>[
   Color(0xFF1F4E79),
   Color(0xFF1F6B4A),
   Color(0xFF5B3A8C),
-];
-
-/// Fonts that cover native country names on Flutter web and desktop.
-const passportStampFontFallbacks = <String>[
-  'Noto Sans',
-  'Noto Sans JP',
-  'Noto Sans KR',
-  'Noto Sans SC',
-  'Noto Sans TC',
-  'Noto Sans Arabic',
-  'Noto Naskh Arabic',
-  'Noto Sans Hebrew',
-  'Noto Sans Devanagari',
-  'Noto Sans Bengali',
-  'Noto Sans Tamil',
-  'Noto Sans Thai',
-  'Noto Sans Georgian',
-  'Noto Sans Armenian',
-  'Noto Sans Ethiopic',
-  'Noto Sans Khmer',
-  'Noto Sans Lao',
-  'Noto Sans Myanmar',
-  'Noto Sans Sinhala',
 ];
 
 class PassportStampTile extends ConsumerWidget {
@@ -56,128 +34,120 @@ class PassportStampTile extends ConsumerWidget {
     );
 
     return Transform.rotate(
+      key: ValueKey('passport-stamp-rotation-${stamp.countryCode}'),
       angle: rotation,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final side = constraints.biggest.shortestSide;
-          final flagSize = (side * 0.20).clamp(24.0, 42.0);
-          final nativeSize = (side * 0.078).clamp(10.0, 15.0);
-          final localizedSize = (side * 0.058).clamp(8.0, 12.0);
-          final mottoSize = (side * 0.048).clamp(7.0, 10.0);
-          final dateSize = (side * 0.055).clamp(8.0, 11.0);
+          final flagSize = (side * 0.18).clamp(22.0, 40.0);
+          final innerWidth = side * 0.70;
 
           return CustomPaint(
             painter: PassportStampPainter(ink: ink),
             child: Padding(
-              padding: EdgeInsets.all(side * 0.13),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: SizedBox(
-                  width: side * 0.70,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      CountryFlag(
-                        countryCode: stamp.countryCode,
-                        size: flagSize,
-                        fallbackFill: ink.withValues(alpha: 0.10),
-                        fallbackText: ink,
-                      ),
-                      SizedBox(height: side * 0.025),
-                      Text(
-                        copy.nativeName,
-                        key: ValueKey(
-                          'passport-stamp-native-${stamp.countryCode}',
+              padding: EdgeInsets.all(side * 0.14),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: innerWidth,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CountryFlag(
+                          countryCode: stamp.countryCode,
+                          size: flagSize,
+                          fallbackFill: ink.withValues(alpha: 0.10),
+                          fallbackText: ink,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: ink,
-                          fontWeight: FontWeight.w800,
-                          fontSize: nativeSize,
-                          height: 1.05,
-                          fontFamilyFallback: passportStampFontFallbacks,
-                        ),
-                      ),
-                      if (copy.localizedName != null) ...[
-                        SizedBox(height: side * 0.01),
-                        Text(
-                          copy.localizedName!,
+                        SizedBox(height: side * 0.025),
+                        _StampLine(
                           key: ValueKey(
-                            'passport-stamp-localized-${stamp.countryCode}',
+                            'passport-stamp-native-${stamp.countryCode}',
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: ink.withValues(alpha: 0.9),
-                            fontWeight: FontWeight.w600,
-                            fontSize: localizedSize,
-                            height: 1.05,
-                            fontFamilyFallback: passportStampFontFallbacks,
-                          ),
-                        ),
-                      ],
-                      if (copy.motto != null) ...[
-                        SizedBox(height: side * 0.012),
-                        Text(
-                          copy.motto!,
-                          key: ValueKey(
-                            'passport-stamp-motto-${stamp.countryCode}',
-                          ),
+                          text: copy.nativeName,
                           maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: ink.withValues(alpha: 0.85),
-                            fontStyle: FontStyle.italic,
-                            fontWeight: FontWeight.w500,
-                            fontSize: mottoSize,
-                            height: 1.1,
-                            fontFamilyFallback: passportStampFontFallbacks,
+                          style: passportStampTextStyle(
+                            color: ink,
+                            fontWeight: FontWeight.w800,
+                            fontSize: (side * 0.078).clamp(10.0, 15.0),
+                            letterSpacing: 0.2,
                           ),
                         ),
-                      ],
-                      SizedBox(height: side * 0.012),
-                      Text(
-                        AppDateUtils.formatDate(stamp.firstVisitDate),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: ink.withValues(alpha: 0.8),
-                          fontSize: dateSize,
-                          fontWeight: FontWeight.w500,
-                          fontFamilyFallback: passportStampFontFallbacks,
-                        ),
-                      ),
-                      if (stamp.hasMultipleVisits) ...[
-                        SizedBox(height: side * 0.02),
-                        Container(
-                          key: ValueKey(
-                            'passport-visit-count-${stamp.countryCode}',
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: ink, width: 1.2),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            'x${stamp.visitCount}',
-                            style: TextStyle(
-                              color: ink,
-                              fontWeight: FontWeight.w800,
-                              fontSize: (side * 0.065).clamp(9.0, 12.0),
+                        if (copy.localizedName != null) ...[
+                          SizedBox(height: side * 0.008),
+                          _StampLine(
+                            key: ValueKey(
+                              'passport-stamp-localized-${stamp.countryCode}',
+                            ),
+                            text: copy.localizedName!,
+                            maxLines: 1,
+                            style: passportStampTextStyle(
+                              color: ink.withValues(alpha: 0.9),
+                              fontWeight: FontWeight.w600,
+                              fontSize: (side * 0.058).clamp(8.0, 12.0),
                             ),
                           ),
+                        ],
+                        if (copy.motto != null) ...[
+                          SizedBox(height: side * 0.01),
+                          _StampLine(
+                            key: ValueKey(
+                              'passport-stamp-motto-${stamp.countryCode}',
+                            ),
+                            text: copy.motto!,
+                            maxLines: 2,
+                            style: passportStampTextStyle(
+                              color: ink.withValues(alpha: 0.82),
+                              fontWeight: FontWeight.w500,
+                              fontStyle: FontStyle.italic,
+                              fontSize: (side * 0.048).clamp(7.0, 10.0),
+                              height: 1.1,
+                            ),
+                          ),
+                        ],
+                        SizedBox(height: side * 0.012),
+                        _StampLine(
+                          key: ValueKey(
+                            'passport-stamp-date-${stamp.countryCode}',
+                          ),
+                          text: AppDateUtils.formatMediumDate(
+                            stamp.firstVisitDate,
+                            languageCode,
+                          ),
+                          maxLines: 1,
+                          style: passportStampTextStyle(
+                            color: ink.withValues(alpha: 0.8),
+                            fontSize: (side * 0.055).clamp(8.0, 11.0),
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
+                        if (stamp.hasMultipleVisits) ...[
+                          SizedBox(height: side * 0.02),
+                          Container(
+                            key: ValueKey(
+                              'passport-visit-count-${stamp.countryCode}',
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: ink, width: 1.2),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              'x${stamp.visitCount}',
+                              style: passportStampTextStyle(
+                                color: ink,
+                                fontWeight: FontWeight.w800,
+                                fontSize: (side * 0.062).clamp(9.0, 12.0),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -187,4 +157,50 @@ class PassportStampTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _StampLine extends StatelessWidget {
+  final String text;
+  final int maxLines;
+  final TextStyle style;
+
+  const _StampLine({
+    super.key,
+    required this.text,
+    required this.maxLines,
+    required this.style,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      textDirection: _textDirectionFor(text),
+      style: style,
+    );
+  }
+}
+
+TextDirection _textDirectionFor(String text) {
+  for (final rune in text.runes) {
+    if (_isRtlRune(rune)) return TextDirection.rtl;
+    if (_isLetterRune(rune)) return TextDirection.ltr;
+  }
+  return TextDirection.ltr;
+}
+
+bool _isRtlRune(int rune) {
+  return (rune >= 0x0590 && rune <= 0x08FF) ||
+      (rune >= 0xFB1D && rune <= 0xFDFF) ||
+      (rune >= 0xFE70 && rune <= 0xFEFF);
+}
+
+bool _isLetterRune(int rune) {
+  return (rune >= 0x0041 && rune <= 0x005A) ||
+      (rune >= 0x0061 && rune <= 0x007A) ||
+      (rune >= 0x00C0 && rune <= 0x02AF) ||
+      rune >= 0x0370;
 }

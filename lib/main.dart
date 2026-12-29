@@ -8,6 +8,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'firebase_options.dart';
 import 'app.dart';
+import 'features/passport/presentation/passport_stamp_fonts.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 
 void main() async {
@@ -18,15 +19,7 @@ void main() async {
   await initializeDateFormatting();
   await GoogleFonts.pendingFonts([
     GoogleFonts.inter(),
-    GoogleFonts.notoSans(),
-    GoogleFonts.notoSansJp(),
-    GoogleFonts.notoSansKr(),
-    GoogleFonts.notoSansSc(),
-    GoogleFonts.notoSansTc(),
-    GoogleFonts.notoSansArabic(),
-    GoogleFonts.notoSansHebrew(),
-    GoogleFonts.notoSansDevanagari(),
-    GoogleFonts.notoSansThai(),
+    ...passportStampFontLoaders(),
   ]);
 
   // Initialize Firebase

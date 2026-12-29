@@ -58,6 +58,15 @@ void main() {
       expect(AppDateUtils.getDayTitle(2), 'Day 2');
     });
 
+    test('formats medium dates with each app locale', () {
+      final date = DateTime(2024, 4, 12);
+      expect(AppDateUtils.formatMediumDate(date, 'en'), 'Apr 12, 2024');
+      expect(AppDateUtils.formatMediumDate(date, 'es'), '12 abr 2024');
+      expect(AppDateUtils.formatMediumDate(date, 'de'), '12. Apr. 2024');
+      expect(AppDateUtils.formatMediumDate(date, 'fr'), '12 avr. 2024');
+      expect(AppDateUtils.formatMediumDate(date, 'ja'), '2024年4月12日');
+    });
+
     test('formats same-month, same-year and cross-year ranges', () {
       expect(
         AppDateUtils.formatDateRange(
