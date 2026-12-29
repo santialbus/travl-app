@@ -5,6 +5,7 @@ import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/passport_stamp.dart';
 import '../../domain/passport_stamp_builder.dart';
+import '../passport_pager_scroll_behavior.dart';
 import 'passport_cover.dart';
 import 'passport_stamp_page.dart';
 
@@ -68,25 +69,28 @@ class _PassportBookState extends ConsumerState<PassportBook> {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: PageView.builder(
-              key: const ValueKey('passport-page-view'),
-              controller: _controller,
-              itemCount: pageCount,
-              onPageChanged: (index) => setState(() => _page = index),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return PassportCover(
-                    countryCount: widget.stamps.length,
-                    isEmpty: widget.stamps.isEmpty,
-                    isResolving: widget.isResolving,
+            child: ScrollConfiguration(
+              behavior: const PassportPagerScrollBehavior(),
+              child: PageView.builder(
+                key: const ValueKey('passport-page-view'),
+                controller: _controller,
+                itemCount: pageCount,
+                onPageChanged: (index) => setState(() => _page = index),
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return PassportCover(
+                      countryCount: widget.stamps.length,
+                      isEmpty: widget.stamps.isEmpty,
+                      isResolving: widget.isResolving,
+                    );
+                  }
+                  return PassportStampPage(
+                    stamps: pages[index - 1],
+                    pageNumber: index,
+                    pageCount: pages.length,
                   );
-                }
-                return PassportStampPage(
-                  stamps: pages[index - 1],
-                  pageNumber: index,
-                  pageCount: pages.length,
-                );
-              },
+                },
+              ),
             ),
           ),
         ),
