@@ -10,13 +10,24 @@ void main() {
     expect(stampRotationRadians('FR'), stampRotationRadians('fr'));
   });
 
-  test('every stamp rotation is a slight non-zero tilt', () {
+  test('every stamp rotation is a visible tilt of 6 to 8 degrees', () {
     const codes = ['IT', 'JP', 'IS', 'AR', 'FR', 'ES', 'GR', 'GD', 'PT', 'ZZ'];
+    final signs = <int>{};
     for (final code in codes) {
       final radians = stampRotationRadians(code);
       final degrees = radians * 180 / math.pi;
-      expect(degrees.abs(), greaterThan(0), reason: '$code should be rotated');
-      expect(degrees.abs(), lessThanOrEqualTo(8), reason: '$code tilt is slight');
+      expect(
+        degrees.abs(),
+        greaterThanOrEqualTo(6),
+        reason: '$code should be visibly rotated',
+      );
+      expect(
+        degrees.abs(),
+        lessThanOrEqualTo(8),
+        reason: '$code tilt should stay in the original range',
+      );
+      signs.add(degrees.isNegative ? -1 : 1);
     }
+    expect(signs, containsAll([-1, 1]));
   });
 }

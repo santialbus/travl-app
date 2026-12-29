@@ -277,7 +277,10 @@ void main() {
         first[stamp.countryCode],
         closeTo(stampRotationRadians(stamp.countryCode), 0.0001),
       );
-      expect(first[stamp.countryCode]!.abs(), greaterThan(0));
+      expect(
+        first[stamp.countryCode]!.abs(),
+        greaterThanOrEqualTo(6 * math.pi / 180),
+      );
     }
 
     final second = await pumpAndReadAngles();

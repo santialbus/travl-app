@@ -12,17 +12,16 @@ String? flagEmojiForCountryCode(String? raw) {
 
 /// Deterministic stamp rotation in radians, stable across rebuilds.
 ///
-/// The angle is never zero, so every stamp sits slightly askew.
+/// Every stamp tilts 6° to 8° left or right, matching the original passport
+/// stamps. The angle is never near zero.
 double stampRotationRadians(String countryCode) {
   final code = normalizeCountryCode(countryCode) ?? countryCode;
   var hash = 0;
   for (final unit in code.codeUnits) {
     hash = 0x1fffffff & (hash * 31 + unit);
   }
-  var degrees = (hash % 17) - 8; // -8° .. +8°
-  if (degrees == 0) {
-    degrees = (hash & 1) == 0 ? 4 : -4;
-  }
+  final magnitude = 6 + (hash % 3); // 6° .. 8°
+  final degrees = ((hash ~/ 3) & 1) == 0 ? magnitude : -magnitude;
   return degrees * 3.141592653589793 / 180;
 }
 
