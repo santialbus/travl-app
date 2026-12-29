@@ -1,15 +1,23 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import '../utils/country_code.dart';
+
 class GeocodingResult {
   final double latitude;
   final double longitude;
   final String displayName;
+  final String? countryCode;
+  final String? city;
+  final String? countryName;
 
   const GeocodingResult({
     required this.latitude,
     required this.longitude,
     required this.displayName,
+    this.countryCode,
+    this.city,
+    this.countryName,
   });
 }
 
@@ -42,6 +50,7 @@ class GeocodingService {
     try {
       final uri = Uri.parse(
         '$_baseUrl/search?q=${Uri.encodeComponent(trimmed)}&format=json&limit=$limit'
+        '&addressdetails=1'
         '${citiesOnly ? '&featureType=settlement' : ''}',
       );
 
@@ -75,11 +84,30 @@ class GeocodingService {
       final lon = double.tryParse('${item['lon']}');
       final displayName = item['display_name']?.toString().trim() ?? '';
       if (lat == null || lon == null || displayName.isEmpty) continue;
+
+      final address = item['address'];
+      String? countryCode;
+      String? city;
+      String? countryName;
+      if (address is Map) {
+        countryCode = normalizeCountryCode(address['country_code']?.toString());
+        countryName = _nonEmpty(address['country']);
+        city = _nonEmpty(address['city']) ??
+            _nonEmpty(address['town']) ??
+            _nonEmpty(address['village']) ??
+            _nonEmpty(address['municipality']) ??
+            _nonEmpty(address['county']) ??
+            _nonEmpty(item['name']);
+      }
+
       results.add(
         GeocodingResult(
           latitude: lat,
           longitude: lon,
           displayName: displayName,
+          countryCode: countryCode,
+          city: city,
+          countryName: countryName,
         ),
       );
     }
@@ -102,5 +130,10 @@ class GeocodingService {
     }
 
     return results;
+  }
+
+  static String? _nonEmpty(dynamic value) {
+    final text = value?.toString().trim() ?? '';
+    return text.isEmpty ? null : text;
   }
 }

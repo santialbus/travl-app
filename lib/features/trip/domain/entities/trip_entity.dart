@@ -2,6 +2,11 @@ class TripEntity {
   final String id;
   final String name;
   final String destination;
+  /// ISO 3166-1 alpha-2 country code for [destination], when known.
+  ///
+  /// `null` means the code has not been resolved yet. An empty string means a
+  /// lookup already ran and no code could be stored.
+  final String? countryCode;
   final DateTime startDate;
   final DateTime endDate;
   final String ownerId;
@@ -14,6 +19,7 @@ class TripEntity {
     required this.id,
     required this.name,
     required this.destination,
+    this.countryCode,
     required this.startDate,
     required this.endDate,
     required this.ownerId,

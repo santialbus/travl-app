@@ -253,6 +253,7 @@ class FakeTripRepository implements TripRepository {
   Future<TripEntity> createTrip({
     required String name,
     required String destination,
+    String? countryCode,
     required DateTime startDate,
     required DateTime endDate,
     required String ownerId,
@@ -261,6 +262,7 @@ class FakeTripRepository implements TripRepository {
     trip = testTrip(
       name: name,
       destination: destination,
+      countryCode: countryCode,
       startDate: startDate,
       endDate: endDate,
       ownerId: ownerId,
@@ -301,8 +303,15 @@ class FakeTripRepository implements TripRepository {
     required String tripId,
     required String name,
     required String destination,
+    String? countryCode,
     required DateTime startDate,
     required DateTime endDate,
+  }) async {}
+
+  @override
+  Future<void> setTripCountryCode({
+    required String tripId,
+    required String countryCode,
   }) async {}
 
   @override

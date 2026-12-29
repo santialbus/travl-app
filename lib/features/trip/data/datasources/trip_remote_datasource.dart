@@ -21,6 +21,7 @@ class TripRemoteDataSource {
   Future<TripModel> createTrip({
     required String name,
     required String destination,
+    String? countryCode,
     required DateTime startDate,
     required DateTime endDate,
     required String ownerId,
@@ -33,6 +34,7 @@ class TripRemoteDataSource {
         id: tripId,
         name: name,
         destination: destination,
+        countryCode: countryCode,
         startDate: startDate,
         endDate: endDate,
         ownerId: ownerId,
@@ -202,6 +204,7 @@ class TripRemoteDataSource {
     required String tripId,
     required String name,
     required String destination,
+    String? countryCode,
     required DateTime startDate,
     required DateTime endDate,
   }) async {
@@ -212,11 +215,31 @@ class TripRemoteDataSource {
           .update({
         FirebaseConstants.tripNameField: name,
         FirebaseConstants.tripDestinationField: destination,
+        if (countryCode != null)
+          FirebaseConstants.tripCountryCodeField: countryCode,
         FirebaseConstants.tripStartDateField: Timestamp.fromDate(startDate),
         FirebaseConstants.tripEndDateField: Timestamp.fromDate(endDate),
       });
     } catch (e) {
       throw Exception('Failed to update trip: $e');
+    }
+  }
+
+  /// Persists only `countryCode`. Members are allowed to do this by
+  /// `setsCountry()` in firestore.rules.
+  Future<void> setTripCountryCode({
+    required String tripId,
+    required String countryCode,
+  }) async {
+    try {
+      await _firestore
+          .collection(FirebaseConstants.tripsCollection)
+          .doc(tripId)
+          .update({
+        FirebaseConstants.tripCountryCodeField: countryCode,
+      });
+    } catch (e) {
+      throw Exception('Failed to set trip country code: $e');
     }
   }
 

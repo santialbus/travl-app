@@ -192,6 +192,7 @@ void main() {
   test('translates bottom navigation labels', () {
     expect(AppStrings.get('trips_tab', 'es'), 'Viajes');
     expect(AppStrings.get('map_tab', 'es'), 'Mapa');
+    expect(AppStrings.get('passport_tab', 'es'), 'Pasaporte');
     expect(AppStrings.get('profile_tab', 'es'), 'Perfil');
   });
 

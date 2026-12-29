@@ -8,6 +8,8 @@ import 'package:travl/core/providers/locale_provider.dart';
 import 'package:travl/core/providers/place_search_provider.dart';
 import 'package:travl/core/theme/app_theme.dart';
 import 'package:travl/features/auth/presentation/providers/auth_provider.dart';
+import 'package:travl/features/passport/data/passport_country_backfill.dart';
+import 'package:travl/features/passport/presentation/providers/passport_provider.dart';
 import 'package:travl/features/trip/presentation/providers/trip_provider.dart';
 import 'package:travl/features/trip/presentation/providers/user_avatar_provider.dart';
 import 'package:travl/features/trip/presentation/providers/users_provider.dart';
@@ -37,6 +39,13 @@ List<Override> defaultOverrides({
     connectivityProvider.overrideWith((ref) => Stream.value(true)),
     notificationDataSourceProvider.overrideWithValue(
       FakeNotificationRemoteDataSource(),
+    ),
+    passportCountryBackfillProvider.overrideWithValue(
+      PassportCountryBackfill(
+        lookup: (_) async => null,
+        writeCountryCode: (_, __) async {},
+        delay: (_) async {},
+      ),
     ),
     userAvatarProvider.overrideWith((ref, userId) => Stream.value(null)),
     userNameProvider.overrideWith((ref, userId) async {
