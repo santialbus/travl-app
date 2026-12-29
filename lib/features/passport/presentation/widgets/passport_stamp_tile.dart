@@ -34,6 +34,7 @@ class PassportStampTile extends ConsumerWidget {
     );
 
     return Transform.rotate(
+      key: ValueKey('passport-stamp-rotation-${stamp.countryCode}'),
       angle: rotation,
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -107,7 +108,13 @@ class PassportStampTile extends ConsumerWidget {
                         ],
                         SizedBox(height: side * 0.012),
                         _StampLine(
-                          text: AppDateUtils.formatDate(stamp.firstVisitDate),
+                          key: ValueKey(
+                            'passport-stamp-date-${stamp.countryCode}',
+                          ),
+                          text: AppDateUtils.formatMediumDate(
+                            stamp.firstVisitDate,
+                            languageCode,
+                          ),
                           maxLines: 1,
                           style: passportStampTextStyle(
                             color: ink.withValues(alpha: 0.8),

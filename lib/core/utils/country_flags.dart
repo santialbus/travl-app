@@ -11,13 +11,18 @@ String? flagEmojiForCountryCode(String? raw) {
 }
 
 /// Deterministic stamp rotation in radians, stable across rebuilds.
+///
+/// The angle is never zero, so every stamp sits slightly askew.
 double stampRotationRadians(String countryCode) {
   final code = normalizeCountryCode(countryCode) ?? countryCode;
   var hash = 0;
   for (final unit in code.codeUnits) {
     hash = 0x1fffffff & (hash * 31 + unit);
   }
-  final degrees = (hash % 17) - 8; // -8° .. +8°
+  var degrees = (hash % 17) - 8; // -8° .. +8°
+  if (degrees == 0) {
+    degrees = (hash & 1) == 0 ? 4 : -4;
+  }
   return degrees * 3.141592653589793 / 180;
 }
 

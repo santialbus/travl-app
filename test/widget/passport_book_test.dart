@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:travl/core/localization/app_strings.dart';
+import 'package:travl/core/utils/country_flags.dart';
 import 'package:travl/features/passport/domain/passport_stamp.dart';
 import 'package:travl/features/passport/presentation/widgets/passport_book.dart';
 import 'package:travl/features/passport/presentation/widgets/passport_stamp_tile.dart';
@@ -229,5 +233,95 @@ void main() {
 
     expect(find.byKey(const ValueKey('passport-stamp-page-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('passport-cover')), findsNothing);
+  });
+
+  testWidgets('each stamp is slightly rotated with a deterministic angle',
+      (tester) async {
+    final stamps = [
+      _stamp(code: 'IT', country: 'Italy'),
+      _stamp(code: 'JP', country: 'Japan'),
+      _stamp(code: 'FR', country: 'France'),
+      _stamp(code: 'ES', country: 'Spain'),
+    ];
+
+    Future<Map<String, double>> pumpAndReadAngles() async {
+      await pumpApp(
+        tester,
+        Scaffold(
+          body: PassportBook(
+            initialPage: 1,
+            stamps: stamps,
+          ),
+        ),
+        overrides: defaultOverrides(),
+        themeMode: ThemeMode.dark,
+      );
+
+      final angles = <String, double>{};
+      for (final stamp in stamps) {
+        final transform = tester.widget<Transform>(
+          find.byKey(ValueKey('passport-stamp-rotation-${stamp.countryCode}')),
+        );
+        final matrix = transform.transform;
+        angles[stamp.countryCode] = math.atan2(
+          matrix.entry(1, 0),
+          matrix.entry(0, 0),
+        );
+      }
+      return angles;
+    }
+
+    final first = await pumpAndReadAngles();
+    for (final stamp in stamps) {
+      expect(
+        first[stamp.countryCode],
+        closeTo(stampRotationRadians(stamp.countryCode), 0.0001),
+      );
+      expect(first[stamp.countryCode]!.abs(), greaterThan(0));
+    }
+
+    final second = await pumpAndReadAngles();
+    expect(second, first);
+  });
+
+  testWidgets('stamp dates use the English medium format', (tester) async {
+    final visit = DateTime(2024, 4, 12);
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: PassportBook(
+          initialPage: 1,
+          stamps: [
+            _stamp(code: 'IT', country: 'Italy', date: visit),
+          ],
+        ),
+      ),
+      overrides: defaultOverrides(languageCode: 'en'),
+      themeMode: ThemeMode.dark,
+    );
+
+    expect(find.text(DateFormat.yMMMd('en').format(visit)), findsOneWidget);
+    expect(find.text('Apr 12, 2024'), findsOneWidget);
+  });
+
+  testWidgets('stamp dates use the Spanish medium format', (tester) async {
+    final visit = DateTime(2024, 4, 12);
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: PassportBook(
+          initialPage: 1,
+          stamps: [
+            _stamp(code: 'IT', country: 'Italy', date: visit),
+          ],
+        ),
+      ),
+      overrides: defaultOverrides(languageCode: 'es'),
+      themeMode: ThemeMode.dark,
+    );
+
+    expect(find.text(DateFormat.yMMMd('es').format(visit)), findsOneWidget);
+    expect(find.text('12 abr 2024'), findsOneWidget);
+    expect(find.text('abr 12, 2024'), findsNothing);
   });
 }
