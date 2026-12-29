@@ -18,7 +18,15 @@ void main() async {
   await initializeDateFormatting();
   await GoogleFonts.pendingFonts([
     GoogleFonts.inter(),
+    GoogleFonts.notoSans(),
     GoogleFonts.notoSansJp(),
+    GoogleFonts.notoSansKr(),
+    GoogleFonts.notoSansSc(),
+    GoogleFonts.notoSansTc(),
+    GoogleFonts.notoSansArabic(),
+    GoogleFonts.notoSansHebrew(),
+    GoogleFonts.notoSansDevanagari(),
+    GoogleFonts.notoSansThai(),
   ]);
 
   // Initialize Firebase
