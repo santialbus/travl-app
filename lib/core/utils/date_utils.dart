@@ -12,6 +12,11 @@ class AppDateUtils {
     return _format('MMM dd, yyyy').format(date);
   }
 
+  /// Locale medium date, e.g. "Apr 12, 2024", "12 abr 2024", "2024年4月12日".
+  static String formatMediumDate(DateTime date, [String? locale]) {
+    return DateFormat.yMMMd(locale ?? _locale).format(date);
+  }
+
   /// Format time as "14:30"
   static String formatTime(DateTime time) {
     return _format('HH:mm').format(time);
