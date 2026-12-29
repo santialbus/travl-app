@@ -13,6 +13,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../widgets/trips_tab.dart';
 import '../widgets/map_tab.dart';
+import '../../../passport/presentation/widgets/passport_tab.dart';
 import '../widgets/profile_tab.dart';
 import '../widgets/join_trip_dialog.dart';
 import '../../../../core/widgets/responsive_body.dart';
@@ -68,6 +69,7 @@ class _HomeContentState extends ConsumerState<_HomeContent> {
     final tabs = [
       ResponsiveBody(child: TripsTab(userId: widget.userId)),
       MapTab(userId: widget.userId),
+      PassportTab(userId: widget.userId),
       const ResponsiveBody(child: ProfileTab()),
     ];
 
@@ -148,6 +150,11 @@ class _BottomNav extends ConsumerWidget {
         label: ref.tr('map_tab'),
         icon: NativeLiquidGlassIcon.iconData(Icons.map_outlined),
         selectedIcon: NativeLiquidGlassIcon.iconData(Icons.map),
+      ),
+      LiquidGlassTabItem(
+        label: ref.tr('passport_tab'),
+        icon: NativeLiquidGlassIcon.iconData(Icons.menu_book_outlined),
+        selectedIcon: NativeLiquidGlassIcon.iconData(Icons.menu_book),
       ),
       LiquidGlassTabItem(
         label: ref.tr('profile_tab'),
@@ -288,13 +295,25 @@ class _BottomNav extends ConsumerWidget {
                         ),
                         Expanded(
                           child: _NavItem(
-                            icon: Icons.person_outline,
-                            activeIcon: Icons.person,
-                            label: ref.tr('profile_tab'),
+                            icon: Icons.menu_book_outlined,
+                            activeIcon: Icons.menu_book,
+                            label: ref.tr('passport_tab'),
                             isActive: currentIndex == 2,
                             activeColor: activeColor,
                             inactiveColor: inactiveColor,
                             onTap: () => onTap(2),
+                            isDark: isDark,
+                          ),
+                        ),
+                        Expanded(
+                          child: _NavItem(
+                            icon: Icons.person_outline,
+                            activeIcon: Icons.person,
+                            label: ref.tr('profile_tab'),
+                            isActive: currentIndex == 3,
+                            activeColor: activeColor,
+                            inactiveColor: inactiveColor,
+                            onTap: () => onTap(3),
                             isDark: isDark,
                           ),
                         ),

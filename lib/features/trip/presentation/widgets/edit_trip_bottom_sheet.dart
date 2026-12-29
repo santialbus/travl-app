@@ -28,6 +28,7 @@ class _EditTripBottomSheetState extends ConsumerState<EditTripBottomSheet> {
   late final TextEditingController _destinationController;
 
   String? _verifiedDestination;
+  String? _countryCode;
   DateTime? _startDate;
   DateTime? _endDate;
 
@@ -39,6 +40,7 @@ class _EditTripBottomSheetState extends ConsumerState<EditTripBottomSheet> {
     _destinationController =
         TextEditingController(text: widget.trip.destination);
     _verifiedDestination = widget.trip.destination;
+    _countryCode = widget.trip.countryCode;
     _startDate = widget.trip.startDate;
     _endDate = widget.trip.endDate;
   }
@@ -122,6 +124,7 @@ class _EditTripBottomSheetState extends ConsumerState<EditTripBottomSheet> {
           tripId: widget.trip.id,
           name: _nameController.text.trim(),
           destination: _destinationController.text.trim(),
+          countryCode: _countryCode,
           startDate: _startDate!,
           endDate: _endDate!,
         );
@@ -218,9 +221,13 @@ class _EditTripBottomSheetState extends ConsumerState<EditTripBottomSheet> {
                 citiesOnly: true,
                 labelText: context.tr('destination'),
                 hintText: context.tr('destination_hint'),
-                onPlaceSelected: (_) =>
-                    _verifiedDestination = _destinationController.text,
-                onManualEdit: () {},
+                onPlaceSelected: (place) {
+                  _verifiedDestination = _destinationController.text;
+                  _countryCode = place.countryCode;
+                },
+                onManualEdit: () {
+                  _countryCode = null;
+                },
                 validator: (value) =>
                     Validators.destination(
                       value,
