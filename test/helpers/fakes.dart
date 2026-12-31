@@ -242,6 +242,10 @@ class FakeTripRepository implements TripRepository {
 
   TripEntity trip;
   String? joinError;
+  Object? deleteError;
+  Object? leaveError;
+  Completer<void>? deleteCompleter;
+  Completer<void>? leaveCompleter;
   int createCalls = 0;
   int joinCalls = 0;
   int deleteCalls = 0;
@@ -318,11 +322,25 @@ class FakeTripRepository implements TripRepository {
   Future<void> deleteTrip(String tripId) async {
     deleteCalls++;
     lastDeletedTripId = tripId;
+    final gate = deleteCompleter;
+    if (gate != null) {
+      await gate.future;
+    }
+    if (deleteError != null) {
+      throw deleteError!;
+    }
   }
 
   @override
   Future<void> leaveTrip(String tripId, String userId) async {
     leaveCalls++;
+    final gate = leaveCompleter;
+    if (gate != null) {
+      await gate.future;
+    }
+    if (leaveError != null) {
+      throw leaveError!;
+    }
   }
 
   @override
@@ -338,8 +356,7 @@ class FakeChecklistRepository implements ChecklistRepository {
       : items = List<ChecklistItemEntity>.of(items ?? const []);
 
   final List<ChecklistItemEntity> items;
-  final _controller =
-      StreamController<List<ChecklistItemEntity>>.broadcast();
+  final _controller = StreamController<List<ChecklistItemEntity>>.broadcast();
   int deleteCalls = 0;
   String? lastDeletedId;
 
