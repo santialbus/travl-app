@@ -55,27 +55,59 @@ ClipRRect _clipForTrip(WidgetTester tester, String tripId) {
   return tester.widget<ClipRRect>(find.byKey(Key('trip-card-clip-$tripId')));
 }
 
+void _expectSwipeBackgroundMatchesCard(
+  WidgetTester tester, {
+  required bool cardMayHaveMoved,
+}) {
+  const tripId = 'trip-1';
+  final clipFinder = find.byKey(const Key('trip-card-clip-$tripId'));
+  final backgroundFinder = find.byKey(const Key('trip-card-swipe-bg-$tripId'));
+  final surfaceFinder = find.byKey(const Key('trip-card-surface-$tripId'));
+
+  final clipRect = tester.getRect(clipFinder);
+  final backgroundRect = tester.getRect(backgroundFinder);
+  final surfaceSize = tester.getSize(surfaceFinder);
+
+  expect(backgroundRect, clipRect);
+  expect(surfaceSize, clipRect.size);
+  if (!cardMayHaveMoved) {
+    expect(tester.getRect(surfaceFinder), clipRect);
+  }
+
+  final background = tester.widget<DecoratedBox>(
+    find.descendant(
+      of: backgroundFinder,
+      matching: find.byType(DecoratedBox),
+    ),
+  );
+  final backgroundDecoration = background.decoration as BoxDecoration;
+  expect(backgroundDecoration.borderRadius, BorderRadius.circular(20));
+
+  final surface = tester.widget<Container>(surfaceFinder);
+  final surfaceDecoration = surface.decoration! as BoxDecoration;
+  expect(surfaceDecoration.borderRadius, BorderRadius.circular(20));
+  expect(
+    _clipForTrip(tester, tripId).borderRadius,
+    BorderRadius.circular(20),
+  );
+}
+
 void main() {
   testWidgets(
       'swipe background is clipped to the card radius in both directions',
       (tester) async {
     await _pumpTrips(tester, FakeTripRepository(trip: _upcomingTrip()));
 
-    expect(
-      _clipForTrip(tester, 'trip-1').borderRadius,
-      BorderRadius.circular(20),
-    );
+    _expectSwipeBackgroundMatchesCard(tester, cardMayHaveMoved: false);
 
     await _swipe(tester, offset: const Offset(120, 0));
     expect(find.byType(Dismissible), findsOneWidget);
-    expect(
-      _clipForTrip(tester, 'trip-1').borderRadius,
-      BorderRadius.circular(20),
-    );
+    expect(find.text(AppStrings.get('edit', 'en')), findsOneWidget);
+    _expectSwipeBackgroundMatchesCard(tester, cardMayHaveMoved: true);
     expect(
       find.descendant(
         of: find.byKey(const Key('trip-card-clip-trip-1')),
-        matching: find.byType(Dismissible),
+        matching: find.byKey(const Key('trip-card-swipe-bg-trip-1')),
       ),
       findsOneWidget,
     );
@@ -84,10 +116,8 @@ void main() {
 
     await _swipe(tester, offset: const Offset(-120, 0));
     expect(find.byType(Dismissible), findsOneWidget);
-    expect(
-      _clipForTrip(tester, 'trip-1').borderRadius,
-      BorderRadius.circular(20),
-    );
+    expect(find.text(AppStrings.get('delete', 'en')), findsOneWidget);
+    _expectSwipeBackgroundMatchesCard(tester, cardMayHaveMoved: true);
 
     await tester.pumpAndSettle();
   });
