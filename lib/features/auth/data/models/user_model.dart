@@ -7,6 +7,7 @@ class UserModel extends UserEntity {
   const UserModel({
     required super.id,
     required super.name,
+    super.nickname,
     required super.email,
     super.photoUrl,
     super.avatar,
@@ -20,11 +21,13 @@ class UserModel extends UserEntity {
     required String uid,
     required String name,
     required String email,
+    String? nickname,
     String? photoUrl,
   }) {
     return UserModel(
       id: uid,
       name: name,
+      nickname: nickname,
       email: email,
       photoUrl: photoUrl,
       avatar: null,
@@ -47,6 +50,7 @@ class UserModel extends UserEntity {
     return UserModel(
       id: userId,
       name: data[FirebaseConstants.userNameField] ?? '',
+      nickname: data[FirebaseConstants.userNicknameField] as String?,
       email: data[FirebaseConstants.userEmailField] ?? '',
       photoUrl: data[FirebaseConstants.userPhotoUrlField],
       avatar: avatarData == null
@@ -64,7 +68,8 @@ class UserModel extends UserEntity {
           List<String>.from(data[FirebaseConstants.userTripsOwnedField] ?? []),
       tripsJoined:
           List<String>.from(data[FirebaseConstants.userTripsJoinedField] ?? []),
-      createdAt: _asDateTime(data[FirebaseConstants.userCreatedAtField])!,
+      createdAt:
+          _asDateTime(data[FirebaseConstants.userCreatedAtField]) ?? DateTime.now(),
       preferredCurrency:
           data[FirebaseConstants.userPreferredCurrencyField] ?? 'EUR',
     );
@@ -76,6 +81,8 @@ class UserModel extends UserEntity {
     return {
       FirebaseConstants.userIdField: id,
       FirebaseConstants.userNameField: name,
+      if (nickname != null && nickname!.isNotEmpty)
+        FirebaseConstants.userNicknameField: nickname,
       FirebaseConstants.userEmailField: email,
       FirebaseConstants.userPhotoUrlField: photoUrl,
       FirebaseConstants.userAvatarField: avatar == null
@@ -95,6 +102,7 @@ class UserModel extends UserEntity {
   UserModel copyWith({
     String? id,
     String? name,
+    String? nickname,
     String? email,
     String? photoUrl,
     UserAvatar? avatar,
@@ -106,6 +114,7 @@ class UserModel extends UserEntity {
     return UserModel(
       id: id ?? this.id,
       name: name ?? this.name,
+      nickname: nickname ?? this.nickname,
       email: email ?? this.email,
       photoUrl: photoUrl ?? this.photoUrl,
       avatar: avatar ?? this.avatar,

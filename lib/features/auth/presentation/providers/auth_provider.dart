@@ -4,6 +4,7 @@ import 'package:travl/features/auth/domain/entities/user_avatar.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import '../../domain/entities/user_entity.dart';
+import '../../domain/nickname_store.dart';
 import '../../domain/repositories/auth_repository.dart';
 
 // Data Source Provider
@@ -71,6 +72,12 @@ class AuthController extends StateNotifier<AuthState> {
     if (error is FirebaseAuthException) {
       return error.code;
     }
+    if (error is NicknameTakenException) {
+      return 'nickname-taken';
+    }
+    if (error is NicknameInvalidException) {
+      return 'nickname-invalid';
+    }
 
     return 'unknown';
   }
@@ -105,6 +112,7 @@ class AuthController extends StateNotifier<AuthState> {
     required String email,
     required String password,
     required String name,
+    required String nickname,
   }) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
@@ -112,6 +120,7 @@ class AuthController extends StateNotifier<AuthState> {
         email: email,
         password: password,
         name: name,
+        nickname: nickname,
       );
       state = state.copyWith(isLoading: false, user: user);
     } catch (e) {
@@ -129,6 +138,22 @@ class AuthController extends StateNotifier<AuthState> {
       state = AuthState();
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
+    }
+  }
+
+  Future<bool> isNicknameAvailable(String nick, {String? currentUid}) {
+    return _repository.isNicknameAvailable(nick, currentUid: currentUid);
+  }
+
+  Future<bool> updateNickname(String nickname) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      await _repository.updateNickname(nickname);
+      state = state.copyWith(isLoading: false);
+      return true;
+    } catch (e) {
+      state = state.copyWith(isLoading: false, error: _getErrorCode(e));
+      return false;
     }
   }
 

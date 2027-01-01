@@ -14,6 +14,7 @@ import '../../../../core/widgets/responsive_body.dart';
 import '../providers/permissions_provider.dart';
 import '../providers/users_provider.dart';
 import '../widgets/member_avatar.dart';
+import '../widgets/member_name_label.dart';
 import '../../../../core/widgets/pulsing_dot.dart';
 import '../providers/trip_provider.dart';
 import '../../domain/entities/trip_entity.dart';
@@ -482,9 +483,8 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
                                       ),
                                       const SizedBox(width: 12),
                                       Expanded(
-                                        child: Text(
-                                          name,
-                                          style: AppTextStyles.bodyMedium,
+                                        child: MemberNameLabel(
+                                          userId: member.userId,
                                         ),
                                       ),
                                     ],

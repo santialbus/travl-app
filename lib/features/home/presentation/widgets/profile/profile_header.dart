@@ -10,6 +10,7 @@ import '../../../../auth/domain/entities/user_avatar.dart';
 class ProfileHeader extends StatelessWidget {
   final String name;
   final String email;
+  final String? nickname;
   final String? photoUrl;
   final UserAvatar? avatar;
   final VoidCallback onAvatarTap;
@@ -17,6 +18,7 @@ class ProfileHeader extends StatelessWidget {
   const ProfileHeader({
     required this.name,
     required this.email,
+    this.nickname,
     this.photoUrl,
     this.avatar,
     required this.onAvatarTap,
@@ -100,6 +102,17 @@ class ProfileHeader extends StatelessWidget {
             style: AppTextStyles.h3,
             textAlign: TextAlign.center,
           ),
+          if (nickname != null && nickname!.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              '@$nickname',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
           const SizedBox(height: 5),
           Text(
             email,

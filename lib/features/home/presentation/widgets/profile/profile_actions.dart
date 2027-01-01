@@ -8,6 +8,8 @@ import '../../../../../core/providers/locale_provider.dart';
 import '../../../../../core/localization/app_strings.dart';
 import '../../../../auth/presentation/providers/auth_provider.dart';
 import '../../../../auth/domain/entities/user_avatar.dart';
+import '../../../../auth/presentation/widgets/nickname_field.dart';
+import '../../../../../core/utils/nickname.dart';
 import 'avatar_selection_sheet.dart';
 
 void showProfileAvatarSheet(
@@ -302,6 +304,111 @@ void showProfileEditNameDialog(
                           content: Text(success
                               ? ref.tr('name_updated')
                               : ref.tr('failed_update_name')),
+                          backgroundColor:
+                              success ? AppColors.success : AppColors.error,
+                        ),
+                      );
+                    },
+              child: authState.isLoading
+                  ? const SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(ref.tr('save')),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+void showProfileEditNicknameDialog(
+  BuildContext context,
+  WidgetRef ref, {
+  required String? currentNick,
+  required String uid,
+}) {
+  final controller = TextEditingController(text: currentNick ?? '');
+  final fieldKey = GlobalKey<NicknameFieldState>();
+
+  showDialog(
+    context: context,
+    builder: (dialogContext) => Consumer(
+      builder: (context, ref, _) {
+        final authState = ref.watch(authControllerProvider);
+
+        return AlertDialog(
+          backgroundColor: AppColors.surface(context),
+          title: Text(ref.tr('edit_nickname'), style: AppTextStyles.h4),
+          content: NicknameField(
+            key: fieldKey,
+            controller: controller,
+            currentUid: uid,
+            currentNick: currentNick,
+            dark: false,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(ref.tr('cancel')),
+            ),
+            ElevatedButton(
+              onPressed: authState.isLoading
+                  ? null
+                  : () async {
+                      final nick = Nickname.normalize(controller.text);
+                      final formatError = Nickname.validate(nick);
+                      if (formatError != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(ref.tr('nickname_invalid_chars')),
+                            backgroundColor: AppColors.error,
+                          ),
+                        );
+                        return;
+                      }
+
+                      final fieldState = fieldKey.currentState;
+                      if (fieldState != null &&
+                          fieldState.availability ==
+                              NicknameAvailability.taken) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(ref.tr('nickname_taken')),
+                            backgroundColor: AppColors.error,
+                          ),
+                        );
+                        return;
+                      }
+
+                      final available = await ref
+                          .read(authControllerProvider.notifier)
+                          .isNicknameAvailable(nick, currentUid: uid);
+                      if (!available) {
+                        if (!dialogContext.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(ref.tr('nickname_taken')),
+                            backgroundColor: AppColors.error,
+                          ),
+                        );
+                        return;
+                      }
+
+                      final success = await ref
+                          .read(authControllerProvider.notifier)
+                          .updateNickname(nick);
+
+                      if (!dialogContext.mounted) return;
+
+                      Navigator.pop(dialogContext);
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(success
+                              ? ref.tr('nickname_updated')
+                              : ref.tr('failed_update_nickname')),
                           backgroundColor:
                               success ? AppColors.success : AppColors.error,
                         ),

@@ -2037,11 +2037,11 @@ class AppStrings {
       'ja': 'パスワードは安全に保護されます。',
     },
     'auth_error_invalid_credentials': {
-      'en': 'Incorrect email or password.',
-      'es': 'El correo o la contraseña no son correctos.',
-      'de': 'E-Mail-Adresse oder Passwort falsch.',
-      'fr': 'E-mail ou mot de passe incorrect.',
-      'ja': 'メールアドレスまたはパスワードが正しくありません。',
+      'en': 'Incorrect email, nickname, or password.',
+      'es': 'El correo, el apodo o la contraseña no son correctos.',
+      'de': 'E-Mail, Nickname oder Passwort falsch.',
+      'fr': 'E-mail, pseudo ou mot de passe incorrect.',
+      'ja': 'メール、ニックネーム、またはパスワードが正しくありません。',
     },
 
     'auth_error_email_in_use': {
@@ -2302,6 +2302,127 @@ class AppStrings {
       'de': 'PLANEN. TEILEN. ERLEBEN.',
       'fr': 'PLANIFIEZ. PARTAGEZ. VIVEZ.',
       'ja': '計画して。共有して。楽しもう。',
+    },
+
+    // ─── Nicknames ────────────────────────────────────────────
+    'nickname': {
+      'en': 'Nickname',
+      'es': 'Apodo',
+      'de': 'Nickname',
+      'fr': 'Pseudo',
+      'ja': 'ニックネーム'
+    },
+    'email_or_nickname': {
+      'en': 'Email or nickname',
+      'es': 'Correo o apodo',
+      'de': 'E-Mail oder Nickname',
+      'fr': 'E-mail ou pseudo',
+      'ja': 'メールまたはニックネーム'
+    },
+    'edit_nickname': {
+      'en': 'Edit nickname',
+      'es': 'Editar apodo',
+      'de': 'Nickname bearbeiten',
+      'fr': 'Modifier le pseudo',
+      'ja': 'ニックネームを編集'
+    },
+    'nickname_helper': {
+      'en': '3–20 characters: a–z, 0–9, _ and .',
+      'es': '3–20 caracteres: a–z, 0–9, _ y .',
+      'de': '3–20 Zeichen: a–z, 0–9, _ und .',
+      'fr': '3–20 caractères : a–z, 0–9, _ et .',
+      'ja': '3〜20文字：a–z、0–9、_ と .'
+    },
+    'nickname_required': {
+      'en': 'Choose a nickname.',
+      'es': 'Elige un apodo.',
+      'de': 'Wähle einen Nickname.',
+      'fr': 'Choisissez un pseudo.',
+      'ja': 'ニックネームを入力してください。'
+    },
+    'nickname_too_short': {
+      'en': 'Nickname must be at least 3 characters.',
+      'es': 'El apodo debe tener al menos 3 caracteres.',
+      'de': 'Der Nickname muss mindestens 3 Zeichen haben.',
+      'fr': 'Le pseudo doit contenir au moins 3 caractères.',
+      'ja': 'ニックネームは3文字以上にしてください。'
+    },
+    'nickname_too_long': {
+      'en': 'Nickname must be 20 characters or fewer.',
+      'es': 'El apodo debe tener 20 caracteres o menos.',
+      'de': 'Der Nickname darf höchstens 20 Zeichen haben.',
+      'fr': 'Le pseudo doit contenir 20 caractères ou moins.',
+      'ja': 'ニックネームは20文字以内にしてください。'
+    },
+    'nickname_invalid_chars': {
+      'en': 'Use only lowercase letters, numbers, _ and .',
+      'es': 'Usa solo letras minúsculas, números, _ y .',
+      'de': 'Nur Kleinbuchstaben, Zahlen, _ und . verwenden.',
+      'fr': 'Utilisez uniquement des minuscules, chiffres, _ et .',
+      'ja': '小文字、数字、_ と . のみ使えます。'
+    },
+    'nickname_edge_dot': {
+      'en': 'Nickname cannot start or end with a dot.',
+      'es': 'El apodo no puede empezar ni terminar con un punto.',
+      'de': 'Der Nickname darf nicht mit einem Punkt beginnen oder enden.',
+      'fr': 'Le pseudo ne peut pas commencer ou finir par un point.',
+      'ja': 'ニックネームの先頭や末尾にドットは使えません。'
+    },
+    'nickname_consecutive_dots': {
+      'en': 'Nickname cannot contain consecutive dots.',
+      'es': 'El apodo no puede tener puntos seguidos.',
+      'de': 'Der Nickname darf keine aufeinanderfolgenden Punkte enthalten.',
+      'fr': 'Le pseudo ne peut pas contenir de points consécutifs.',
+      'ja': 'ニックネームに連続したドットは使えません。'
+    },
+    'nickname_reserved': {
+      'en': 'This nickname is reserved.',
+      'es': 'Este apodo está reservado.',
+      'de': 'Dieser Nickname ist reserviert.',
+      'fr': 'Ce pseudo est réservé.',
+      'ja': 'このニックネームは予約されています。'
+    },
+    'nickname_checking': {
+      'en': 'Checking availability…',
+      'es': 'Comprobando disponibilidad…',
+      'de': 'Verfügbarkeit wird geprüft…',
+      'fr': 'Vérification de la disponibilité…',
+      'ja': '利用可能か確認しています…'
+    },
+    'nickname_available': {
+      'en': 'Nickname available',
+      'es': 'Apodo disponible',
+      'de': 'Nickname verfügbar',
+      'fr': 'Pseudo disponible',
+      'ja': 'このニックネームは使えます'
+    },
+    'nickname_taken': {
+      'en': 'This nickname is already taken.',
+      'es': 'Este apodo ya está en uso.',
+      'de': 'Dieser Nickname ist bereits vergeben.',
+      'fr': 'Ce pseudo est déjà pris.',
+      'ja': 'このニックネームはすでに使われています。'
+    },
+    'nickname_updated': {
+      'en': 'Nickname updated!',
+      'es': '¡Apodo actualizado!',
+      'de': 'Nickname aktualisiert!',
+      'fr': 'Pseudo mis à jour !',
+      'ja': 'ニックネームを更新しました！'
+    },
+    'failed_update_nickname': {
+      'en': 'Failed to update nickname',
+      'es': 'Error al actualizar el apodo',
+      'de': 'Nickname konnte nicht aktualisiert werden',
+      'fr': 'Échec de la mise à jour du pseudo',
+      'ja': 'ニックネームの更新に失敗しました'
+    },
+    'auth_login_required': {
+      'en': 'Enter your email or nickname.',
+      'es': 'Introduce tu correo o apodo.',
+      'de': 'Gib deine E-Mail oder deinen Nickname ein.',
+      'fr': 'Saisissez votre e-mail ou votre pseudo.',
+      'ja': 'メールアドレスまたはニックネームを入力してください。'
     },
   };
 

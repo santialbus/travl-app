@@ -7,10 +7,13 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/constants/route_constants.dart';
+import '../../../../core/utils/nickname.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/responsive_body.dart';
+import '../../domain/nickname_store.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_button.dart';
+import '../widgets/nickname_field.dart';
 import '../widgets/password_reset_dialog.dart';
 
 class AuthPage extends ConsumerStatefulWidget {
@@ -24,6 +27,8 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _nameController = TextEditingController();
+  final _nicknameController = TextEditingController();
+  final _nicknameFieldKey = GlobalKey<NicknameFieldState>();
 
   bool _isSignUp = false;
 
@@ -32,6 +37,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     _emailController.dispose();
     _passwordController.dispose();
     _nameController.dispose();
+    _nicknameController.dispose();
     super.dispose();
   }
 
@@ -77,6 +83,12 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       case 'invalid-login-credentials':
         return context.tr('auth_error_invalid_credentials');
 
+      case 'nickname-taken':
+        return context.tr('nickname_taken');
+
+      case 'nickname-invalid':
+        return context.tr('nickname_invalid_chars');
+
       case 'email-already-in-use':
         return context.tr('auth_error_email_in_use');
 
@@ -114,6 +126,27 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     }
   }
 
+  String? _nicknameFormatMessage(String? code) {
+    switch (code) {
+      case 'required':
+        return context.tr('nickname_required');
+      case 'too_short':
+        return context.tr('nickname_too_short');
+      case 'too_long':
+        return context.tr('nickname_too_long');
+      case 'invalid_chars':
+        return context.tr('nickname_invalid_chars');
+      case 'edge_dot':
+        return context.tr('nickname_edge_dot');
+      case 'consecutive_dots':
+        return context.tr('nickname_consecutive_dots');
+      case 'reserved':
+        return context.tr('nickname_reserved');
+      default:
+        return null;
+    }
+  }
+
   String? _validateInputs() {
     if (_isSignUp) {
       final nameError = Validators.required(
@@ -123,15 +156,40 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       );
 
       if (nameError != null) return nameError;
+
+      final nickError = Nickname.validate(_nicknameController.text);
+      if (nickError != null) {
+        return _nicknameFormatMessage(nickError);
+      }
     }
 
-    final emailError = Validators.email(
-      _emailController.text,
-      requiredMessage: context.tr('auth_email_required'),
-      invalidMessage: context.tr('auth_email_invalid'),
-    );
+    if (_isSignUp) {
+      final emailError = Validators.email(
+        _emailController.text,
+        requiredMessage: context.tr('auth_email_required'),
+        invalidMessage: context.tr('auth_email_invalid'),
+      );
 
-    if (emailError != null) return emailError;
+      if (emailError != null) return emailError;
+    } else {
+      final identifier = LoginIdentifier.parse(_emailController.text);
+      if (identifier.value.isEmpty) {
+        return context.tr('auth_login_required');
+      }
+      if (identifier.isEmail) {
+        final emailError = Validators.email(
+          identifier.value,
+          requiredMessage: context.tr('auth_login_required'),
+          invalidMessage: context.tr('auth_email_invalid'),
+        );
+        if (emailError != null) return emailError;
+      } else {
+        final nickError = Nickname.validate(identifier.value);
+        if (nickError != null) {
+          return _nicknameFormatMessage(nickError);
+        }
+      }
+    }
 
     final passwordError = Validators.required(
       _passwordController.text,
@@ -153,10 +211,27 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     }
 
     if (_isSignUp) {
+      final nick = Nickname.normalize(_nicknameController.text);
+      try {
+        final available = await ref
+            .read(authControllerProvider.notifier)
+            .isNicknameAvailable(nick);
+        if (!available) {
+          if (!mounted) return;
+          _showError(context.tr('nickname_taken'));
+          return;
+        }
+      } on NicknameTakenException {
+        if (!mounted) return;
+        _showError(context.tr('nickname_taken'));
+        return;
+      }
+
       await ref.read(authControllerProvider.notifier).signUpWithEmailPassword(
             email: _emailController.text.trim(),
             password: _passwordController.text,
             name: _nameController.text.trim(),
+            nickname: nick,
           );
     } else {
       await ref.read(authControllerProvider.notifier).signInWithEmailPassword(
@@ -197,6 +272,11 @@ class _AuthPageState extends ConsumerState<AuthPage> {
     setState(() {
       _isSignUp = !_isSignUp;
       _passwordController.clear();
+      _nicknameController.clear();
+      // Login accepts a nick, which is not a valid sign-up email.
+      if (_isSignUp && !_emailController.text.contains('@')) {
+        _emailController.clear();
+      }
     });
   }
 
@@ -276,14 +356,40 @@ class _AuthPageState extends ConsumerState<AuthPage> {
                             ),
                           ),
                         ),
+                      if (_isSignUp)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: NicknameField(
+                            key: _nicknameFieldKey,
+                            controller: _nicknameController,
+                            decorationBuilder: ({
+                              required String label,
+                              required IconData icon,
+                              Widget? suffixIcon,
+                              String? helperText,
+                              String? errorText,
+                            }) =>
+                                _inputDecoration(
+                              label: label,
+                              icon: icon,
+                              suffixIcon: suffixIcon,
+                              helperText: helperText,
+                              errorText: errorText,
+                            ),
+                          ),
+                        ),
                       TextFormField(
                         controller: _emailController,
                         style: const TextStyle(color: Colors.white),
                         decoration: _inputDecoration(
-                          label: context.tr('email'),
+                          label: _isSignUp
+                              ? context.tr('email')
+                              : context.tr('email_or_nickname'),
                           icon: Icons.email_outlined,
                         ),
-                        keyboardType: TextInputType.emailAddress,
+                        keyboardType: _isSignUp
+                            ? TextInputType.emailAddress
+                            : TextInputType.text,
                         textInputAction: TextInputAction.next,
                       ),
                       const SizedBox(height: 16),
@@ -414,9 +520,18 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   InputDecoration _inputDecoration({
     required String label,
     required IconData icon,
+    Widget? suffixIcon,
+    String? helperText,
+    String? errorText,
   }) {
     return InputDecoration(
       labelText: label,
+      helperText: helperText,
+      errorText: errorText,
+      helperStyle: TextStyle(
+        color: Colors.white.withValues(alpha: 0.45),
+      ),
+      suffixIcon: suffixIcon,
       labelStyle: TextStyle(
         color: Colors.white.withValues(alpha: 0.5),
       ),

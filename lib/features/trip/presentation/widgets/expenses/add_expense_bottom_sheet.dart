@@ -8,6 +8,7 @@ import '../../../domain/entities/expense_entity.dart';
 import '../../providers/expenses_provider.dart';
 import '../../providers/users_provider.dart';
 import '../member_avatar.dart';
+import '../member_name_label.dart';
 
 class AddExpenseBottomSheet extends ConsumerStatefulWidget {
   final String tripId;
@@ -383,14 +384,15 @@ class _AddExpenseBottomSheetState extends ConsumerState<AddExpenseBottomSheet> {
 
                         // Name
                         Expanded(
-                          child: Text(
-                            isCurrentUser
+                          child: MemberNameLabel(
+                            userId: memberId,
+                            displayName: isCurrentUser
                                 ? context.tr(
                                     'you_label',
                                     params: {'name': name},
                                   )
                                 : name,
-                            style: AppTextStyles.bodyMedium,
+                            nameStyle: AppTextStyles.bodyMedium,
                           ),
                         ),
 

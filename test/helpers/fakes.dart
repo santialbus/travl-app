@@ -20,12 +20,20 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'fixtures.dart';
 
 class FakeAuthRepository implements AuthRepository {
-  FakeAuthRepository({this.currentUser});
+  FakeAuthRepository({
+    this.currentUser,
+    Set<String>? takenNicknames,
+  }) : takenNicknames = takenNicknames ?? <String>{};
 
   UserEntity? currentUser;
   String? nextErrorCode;
   int signInCalls = 0;
   int signUpCalls = 0;
+  int nicknameUpdateCalls = 0;
+  String? lastSignInIdentifier;
+  String? lastSignUpNickname;
+  String? lastUpdatedNickname;
+  final Set<String> takenNicknames;
 
   final _controller = StreamController<UserEntity?>.broadcast();
 
@@ -44,10 +52,11 @@ class FakeAuthRepository implements AuthRepository {
     String password,
   ) async {
     signInCalls++;
+    lastSignInIdentifier = email;
     if (nextErrorCode != null) {
       throw Exception(nextErrorCode);
     }
-    currentUser = testUser(email: email);
+    currentUser = testUser(email: email.contains('@') ? email : '$email@travl.app');
     _controller.add(currentUser);
     return currentUser!;
   }
@@ -57,12 +66,42 @@ class FakeAuthRepository implements AuthRepository {
     required String email,
     required String password,
     required String name,
+    required String nickname,
   }) async {
     signUpCalls++;
+    lastSignUpNickname = nickname;
     if (nextErrorCode != null) {
       throw Exception(nextErrorCode);
     }
-    currentUser = testUser(email: email, name: name);
+    currentUser = testUser(email: email, name: name, nickname: nickname);
+    _controller.add(currentUser);
+    return currentUser!;
+  }
+
+  @override
+  Future<bool> isNicknameAvailable(String nick, {String? currentUid}) async {
+    final normalized = nick.trim().toLowerCase();
+    if (currentUser?.nickname == normalized) return true;
+    return !takenNicknames.contains(normalized);
+  }
+
+  @override
+  Future<UserEntity> updateNickname(String nickname) async {
+    nicknameUpdateCalls++;
+    lastUpdatedNickname = nickname;
+    final user = currentUser ?? testUser();
+    currentUser = UserEntity(
+      id: user.id,
+      name: user.name,
+      nickname: nickname,
+      email: user.email,
+      photoUrl: user.photoUrl,
+      avatar: user.avatar,
+      tripsOwned: user.tripsOwned,
+      tripsJoined: user.tripsJoined,
+      createdAt: user.createdAt,
+      preferredCurrency: user.preferredCurrency,
+    );
     _controller.add(currentUser);
     return currentUser!;
   }

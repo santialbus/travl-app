@@ -2,21 +2,35 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:travl/features/auth/domain/entities/user_avatar.dart';
+import '../../../../core/utils/nickname.dart';
+import '../../domain/nickname_service.dart';
+import '../../domain/nickname_store.dart';
 import '../models/user_model.dart';
 import '../../../../core/constants/firebase_constants.dart';
+import 'nickname_remote_datasource.dart';
 
 class AuthRemoteDataSource {
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
   final GoogleSignIn _googleSignIn;
+  final NicknameService _nicknames;
 
   AuthRemoteDataSource({
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
     GoogleSignIn? googleSignIn,
+    NicknameService? nicknameService,
   })  : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
         _firestore = firestore ?? FirebaseFirestore.instance,
-        _googleSignIn = googleSignIn ?? GoogleSignIn();
+        _googleSignIn = googleSignIn ?? GoogleSignIn(),
+        _nicknames = nicknameService ??
+            NicknameService(
+              NicknameRemoteDataSource(
+                firestore: firestore ?? FirebaseFirestore.instance,
+              ),
+            );
+
+  NicknameService get nicknames => _nicknames;
 
   // Get current user
   Future<UserModel?> getCurrentUser() async {
@@ -30,7 +44,7 @@ class AuthRemoteDataSource {
 
     if (!userDoc.exists) return null;
 
-    return UserModel.fromFirestore(userDoc);
+    return _withEnsuredNickname(UserModel.fromFirestore(userDoc), firebaseUser);
   }
 
   // Sign in with Google
@@ -69,16 +83,18 @@ class AuthRemoteDataSource {
       // Save to Firestore (if new user)
       await _saveUserToFirestore(userModel);
 
-      return userModel;
+      return await _withEnsuredNickname(userModel, firebaseUser);
     } catch (e) {
       throw Exception('Google Sign In failed: $e');
     }
   }
 
-  // Sign in with Email/Password
+  // Sign in with email/password or nickname/password
   Future<UserModel> signInWithEmailPassword(
-      String email, String password) async {
+      String emailOrNick, String password) async {
     try {
+      final email = await resolveLoginEmail(emailOrNick);
+
       final userCredential = await _firebaseAuth.signInWithEmailAndPassword(
         email: email,
         password: password,
@@ -102,25 +118,57 @@ class AuthRemoteDataSource {
         );
 
         await _saveUserToFirestore(userModel);
-        return userModel;
+        return await _withEnsuredNickname(userModel, firebaseUser);
       }
 
-      return UserModel.fromFirestore(userDoc);
+      return await _withEnsuredNickname(
+        UserModel.fromFirestore(userDoc),
+        firebaseUser,
+      );
     } on FirebaseAuthException {
       rethrow;
+    } on UnknownNicknameException {
+      throw FirebaseAuthException(
+        code: 'invalid-credential',
+        message: 'Invalid credentials',
+      );
     } catch (e) {
       throw Exception('Sign in failed: $e');
     }
   }
 
-  // Sign up with Email/Password
+  /// Resolve a login field that may be an email or a nickname.
+  /// Unknown nicks throw [UnknownNicknameException] so callers can show the
+  /// same generic error as a wrong password.
+  Future<String> resolveLoginEmail(String emailOrNick) async {
+    try {
+      return await _nicknames.resolveLoginEmail(emailOrNick);
+    } on UnknownNicknameException {
+      rethrow;
+    } catch (_) {
+      throw const UnknownNicknameException();
+    }
+  }
+
   // Sign up with Email/Password
   Future<UserModel> signUpWithEmailPassword({
     required String email,
     required String password,
     required String name,
+    required String nickname,
   }) async {
     try {
+      final normalizedNick = Nickname.normalize(nickname);
+      final nickError = Nickname.validate(normalizedNick);
+      if (nickError != null) {
+        throw NicknameInvalidException(nickError);
+      }
+
+      final available = await _nicknames.isAvailable(normalizedNick);
+      if (!available) {
+        throw NicknameTakenException(normalizedNick);
+      }
+
       final userCredential = await _firebaseAuth.createUserWithEmailAndPassword(
         email: email,
         password: password,
@@ -132,7 +180,7 @@ class AuthRemoteDataSource {
       await firebaseUser.updateDisplayName(name);
 
       // Create user model
-      final userModel = UserModel.fromFirebaseUser(
+      var userModel = UserModel.fromFirebaseUser(
         uid: firebaseUser.uid,
         name: name,
         email: email,
@@ -143,12 +191,33 @@ class AuthRemoteDataSource {
       await _firestore
           .collection(FirebaseConstants.usersCollection)
           .doc(firebaseUser.uid)
-          .set(userModel.toFirestore(), SetOptions(merge: false));
+          .set(userModel.toFirestore(), SetOptions(merge: true));
       await _publishProfile(
           firebaseUser.uid, {FirebaseConstants.userNameField: name});
 
+      try {
+        final previous = await _nicknames.store.currentNickname(firebaseUser.uid);
+        final claimed = await _nicknames.claim(
+          uid: firebaseUser.uid,
+          email: firebaseUser.email ?? email,
+          nick: normalizedNick,
+          previousNick: previous,
+        );
+        userModel = userModel.copyWith(nickname: claimed);
+      } on NicknameTakenException {
+        final claimed = await _nicknames.ensureNickname(
+          uid: firebaseUser.uid,
+          email: firebaseUser.email ?? email,
+        );
+        userModel = userModel.copyWith(nickname: claimed);
+      }
+
       return userModel;
     } on FirebaseAuthException {
+      rethrow;
+    } on NicknameTakenException {
+      rethrow;
+    } on NicknameInvalidException {
       rethrow;
     } catch (e) {
       throw Exception('Sign up failed: $e');
@@ -163,26 +232,38 @@ class AuthRemoteDataSource {
     ]);
   }
 
-  // Auth state changes stream
+  // Auth state changes stream. Listen to the user doc so sign-up navigation
+  // and nickname edits show up without requiring a fresh login.
   Stream<UserModel?> authStateChanges() {
-    return _firebaseAuth.authStateChanges().asyncMap((firebaseUser) async {
-      if (firebaseUser == null) return null;
+    return _firebaseAuth.authStateChanges().asyncExpand((firebaseUser) {
+      if (firebaseUser == null) {
+        return Stream<UserModel?>.value(null);
+      }
 
-      final userDoc = await _firestore
+      return _firestore
           .collection(FirebaseConstants.usersCollection)
           .doc(firebaseUser.uid)
-          .get();
-
-      if (!userDoc.exists) return null;
-
-      return UserModel.fromFirestore(userDoc);
+          .snapshots()
+          .asyncMap((userDoc) async {
+        if (!userDoc.exists) return null;
+        final data = userDoc.data();
+        // Nickname claim uses merge and can briefly create a stub doc.
+        // Wait until the full profile is written before treating the user as ready.
+        if (data == null || data[FirebaseConstants.userEmailField] == null) {
+          return null;
+        }
+        return _withEnsuredNickname(
+          UserModel.fromFirestore(userDoc),
+          firebaseUser,
+        );
+      });
     });
   }
 
-  /// Lo único que ven otros usuarios: nombre y avatar.
+  /// Lo único que ven otros usuarios: nombre, avatar y nickname.
   Future<void> _publishProfile(String uid, Map<String, dynamic> data) {
     return _firestore
-        .collection('publicProfiles')
+        .collection(FirebaseConstants.publicProfilesCollection)
         .doc(uid)
         .set(data, SetOptions(merge: true));
   }
@@ -207,6 +288,52 @@ class AuthRemoteDataSource {
         FirebaseConstants.userPhotoUrlField: user.photoUrl,
       });
     }
+  }
+
+  Future<UserModel> _withEnsuredNickname(
+    UserModel user,
+    User firebaseUser,
+  ) async {
+    if (user.nickname != null && Nickname.isValid(user.nickname)) {
+      return user.copyWith(nickname: Nickname.normalize(user.nickname));
+    }
+
+    final email = firebaseUser.email ?? user.email;
+    if (email.isEmpty || user.email.isEmpty) return user;
+
+    try {
+      final nick = await _nicknames.ensureNickname(
+        uid: user.id,
+        email: email,
+      );
+      return user.copyWith(nickname: nick);
+    } catch (_) {
+      return user;
+    }
+  }
+
+  Future<bool> isNicknameAvailable(String nick, {String? currentUid}) {
+    return _nicknames.isAvailable(nick, currentUid: currentUid);
+  }
+
+  Future<UserModel> updateNickname(String nickname) async {
+    final user = _firebaseAuth.currentUser;
+    if (user == null) throw Exception('No user logged in');
+    if (user.email == null) throw Exception('User email not available');
+
+    final current = await _nicknames.store.currentNickname(user.uid);
+    final claimed = await _nicknames.claim(
+      uid: user.uid,
+      email: user.email!,
+      nick: nickname,
+      previousNick: current,
+    );
+
+    final userDoc = await _firestore
+        .collection(FirebaseConstants.usersCollection)
+        .doc(user.uid)
+        .get();
+    return UserModel.fromFirestore(userDoc).copyWith(nickname: claimed);
   }
 
   // Update display name
@@ -291,7 +418,8 @@ class AuthRemoteDataSource {
   }
 
   // Send password reset email
-  Future<void> sendPasswordResetEmail(String email) async {
+  Future<void> sendPasswordResetEmail(String emailOrNick) async {
+    final email = await resolveLoginEmail(emailOrNick);
     await _firebaseAuth.sendPasswordResetEmail(
       email: email.trim(),
     );
