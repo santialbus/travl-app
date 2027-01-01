@@ -38,8 +38,31 @@ class UserModel extends UserEntity {
     );
   }
 
+  /// A nickname claim can briefly merge `{nickname}` onto `users/{uid}`
+  /// before the full profile exists. Those stubs are not signed-in users.
+  static bool isCompleteAuthProfile(Map<String, dynamic>? data) {
+    if (data == null) return false;
+    final email = data[FirebaseConstants.userEmailField];
+    return email is String && email.isNotEmpty;
+  }
+
+  static Map<String, dynamic>? dataFromSnapshot(DocumentSnapshot doc) {
+    if (!doc.exists) return null;
+    final raw = doc.data();
+    if (raw is Map<String, dynamic>) return raw;
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    return null;
+  }
+
+  /// Returns null when the snapshot is missing or still a nickname stub.
+  static UserModel? tryFromAuthSnapshot(DocumentSnapshot doc) {
+    final data = dataFromSnapshot(doc);
+    if (!isCompleteAuthProfile(data)) return null;
+    return UserModel.fromMap(data!, id: doc.id);
+  }
+
   factory UserModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = dataFromSnapshot(doc) ?? <String, dynamic>{};
     return UserModel.fromMap(data, id: doc.id);
   }
 

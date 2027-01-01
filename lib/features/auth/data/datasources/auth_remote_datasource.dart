@@ -42,9 +42,10 @@ class AuthRemoteDataSource {
         .doc(firebaseUser.uid)
         .get();
 
-    if (!userDoc.exists) return null;
+    final user = UserModel.tryFromAuthSnapshot(userDoc);
+    if (user == null) return null;
 
-    return _withEnsuredNickname(UserModel.fromFirestore(userDoc), firebaseUser);
+    return _withEnsuredNickname(user, firebaseUser);
   }
 
   // Sign in with Google
@@ -109,7 +110,8 @@ class AuthRemoteDataSource {
           .get();
 
       // ✅ FIX: Si el documento no existe, créalo
-      if (!userDoc.exists) {
+      final existing = UserModel.tryFromAuthSnapshot(userDoc);
+      if (existing == null) {
         final userModel = UserModel.fromFirebaseUser(
           uid: firebaseUser.uid,
           name: firebaseUser.displayName ?? email.split('@')[0],
@@ -121,10 +123,7 @@ class AuthRemoteDataSource {
         return await _withEnsuredNickname(userModel, firebaseUser);
       }
 
-      return await _withEnsuredNickname(
-        UserModel.fromFirestore(userDoc),
-        firebaseUser,
-      );
+      return await _withEnsuredNickname(existing, firebaseUser);
     } on FirebaseAuthException {
       rethrow;
     } on UnknownNicknameException {
@@ -245,17 +244,11 @@ class AuthRemoteDataSource {
           .doc(firebaseUser.uid)
           .snapshots()
           .asyncMap((userDoc) async {
-        if (!userDoc.exists) return null;
-        final data = userDoc.data();
-        // Nickname claim uses merge and can briefly create a stub doc.
-        // Wait until the full profile is written before treating the user as ready.
-        if (data == null || data[FirebaseConstants.userEmailField] == null) {
-          return null;
-        }
-        return _withEnsuredNickname(
-          UserModel.fromFirestore(userDoc),
-          firebaseUser,
-        );
+        // Wait out missing docs and nickname-only stubs created by a claim
+        // that raced ahead of the full profile write.
+        final user = UserModel.tryFromAuthSnapshot(userDoc);
+        if (user == null) return null;
+        return _withEnsuredNickname(user, firebaseUser);
       });
     });
   }
@@ -277,9 +270,9 @@ class AuthRemoteDataSource {
     await _publishProfile(
         user.id, {FirebaseConstants.userNameField: user.name});
 
-    if (!userDoc.exists) {
-      // New user - create document
-      await userRef.set(user.toFirestore());
+    if (!UserModel.isCompleteAuthProfile(UserModel.dataFromSnapshot(userDoc))) {
+      // New user, or a nickname stub left by a raced claim.
+      await userRef.set(user.toFirestore(), SetOptions(merge: true));
     } else {
       // Existing user - update basic info only
       await userRef.update({
