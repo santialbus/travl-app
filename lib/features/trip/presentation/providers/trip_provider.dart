@@ -105,23 +105,27 @@ class TripController extends StateNotifier<TripState> {
     }
   }
 
-  Future<void> deleteTrip(String tripId) async {
+  Future<bool> deleteTrip(String tripId) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       await _repository.deleteTrip(tripId);
       state = TripState();
+      return true;
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
     }
   }
 
-  Future<void> leaveTrip(String tripId, String userId) async {
+  Future<bool> leaveTrip(String tripId, String userId) async {
     state = state.copyWith(isLoading: true, error: null);
     try {
       await _repository.leaveTrip(tripId, userId);
       state = TripState();
+      return true;
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
+      return false;
     }
   }
 

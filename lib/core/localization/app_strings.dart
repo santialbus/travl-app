@@ -633,6 +633,20 @@ class AppStrings {
       'fr': 'Vous avez quitté {name}',
       'ja': '{name}から退出しました'
     },
+    'delete_trip_failed': {
+      'en': 'Couldn\'t delete {name}. Try again.',
+      'es': 'No se pudo eliminar {name}. Inténtalo de nuevo.',
+      'de': '{name} konnte nicht gelöscht werden. Bitte erneut versuchen.',
+      'fr': 'Impossible de supprimer {name}. Réessayez.',
+      'ja': '{name}を削除できませんでした。もう一度お試しください。'
+    },
+    'leave_trip_failed': {
+      'en': 'Couldn\'t leave {name}. Try again.',
+      'es': 'No se pudo salir de {name}. Inténtalo de nuevo.',
+      'de': '{name} konnte nicht verlassen werden. Bitte erneut versuchen.',
+      'fr': 'Impossible de quitter {name}. Réessayez.',
+      'ja': '{name}から退出できませんでした。もう一度お試しください。'
+    },
 
     // ─── Invite / Members ─────────────────────────────────────
     'invite_friends': {
@@ -1663,8 +1677,7 @@ class AppStrings {
       'ja': 'スワイプしてスタンプを見る'
     },
     'passport_empty_description': {
-      'en':
-          'Your passport is empty. Stamps appear after a trip has started.',
+      'en': 'Your passport is empty. Stamps appear after a trip has started.',
       'es':
           'Tu pasaporte está vacío. Los sellos aparecen cuando un viaje ya ha empezado.',
       'de':

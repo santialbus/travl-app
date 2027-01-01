@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:travl/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:travl/features/notifications/presentation/providers/notification_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -218,9 +217,8 @@ class _TripsListState extends State<_TripsList> {
           now: now,
         );
 
-    final ongoing = _trips
-        .where((t) => statusOf(t) == TripScheduleStatus.ongoing)
-        .toList();
+    final ongoing =
+        _trips.where((t) => statusOf(t) == TripScheduleStatus.ongoing).toList();
 
     final upcoming = _trips
         .where((t) => statusOf(t) == TripScheduleStatus.upcoming)
@@ -372,7 +370,7 @@ class _ArchivedSectionState extends ConsumerState<_ArchivedSection> {
 
 // ─── TRIP CARD ────────────────────────────────────────────────────────────────
 
-class _TripCard extends ConsumerWidget {
+class _TripCard extends ConsumerStatefulWidget {
   final TripEntity trip;
   final String userId;
   final VoidCallback onTap;
@@ -388,7 +386,19 @@ class _TripCard extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_TripCard> createState() => _TripCardState();
+}
+
+class _TripCardState extends ConsumerState<_TripCard> {
+  static const double _cardRadius = 20;
+  bool _isBusy = false;
+  DismissDirection? _swipeDirection;
+
+  TripEntity get trip => widget.trip;
+  String get userId => widget.userId;
+
+  @override
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isOwner = trip.ownerId == userId;
     final canEditTrip = trip.canEditTripDetails(userId);
@@ -396,169 +406,107 @@ class _TripCard extends ConsumerWidget {
     final isOngoing =
         AppDateUtils.isTripOngoing(trip.startDate, trip.endDate, now);
     final isUpcoming = AppDateUtils.isTripUpcoming(trip.startDate, now);
+    final swipingToEdit = _swipeDirection == DismissDirection.startToEnd;
+    final swipingToDelete = _swipeDirection == DismissDirection.endToStart;
 
-    return Dismissible(
-      key: ValueKey(trip.id),
-      direction: DismissDirection.horizontal,
-      background: Container(
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.only(left: 20),
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: AppColors.primary.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: ClipRRect(
+        key: Key('trip-card-clip-${trip.id}'),
+        borderRadius: BorderRadius.circular(_cardRadius),
+        child: Stack(
           children: [
-            Icon(Icons.edit_outlined, color: AppColors.primary),
-            const SizedBox(height: 4),
-            Text(ref.tr('edit'),
-                style: AppTextStyles.labelSmall
-                    .copyWith(color: AppColors.primary)),
+            Positioned.fill(
+              child: _TripSwipeBackground(
+                key: Key('trip-card-swipe-bg-${trip.id}'),
+                radius: _cardRadius,
+                swipingToEdit: swipingToEdit,
+                swipingToDelete: swipingToDelete,
+                isOwner: isOwner,
+              ),
+            ),
+            Dismissible(
+              key: ValueKey(trip.id),
+              direction: DismissDirection.horizontal,
+              background: const SizedBox.expand(),
+              secondaryBackground: const SizedBox.expand(),
+              onUpdate: (details) {
+                final nextDirection =
+                    details.progress > 0 ? details.direction : null;
+                if (nextDirection != _swipeDirection) {
+                  setState(() => _swipeDirection = nextDirection);
+                }
+              },
+              confirmDismiss: (direction) async {
+                if (direction == DismissDirection.startToEnd) {
+                  if (!canEditTrip) return false;
+                  HapticFeedback.selectionClick();
+                  Future.delayed(Duration.zero, () {
+                    if (context.mounted) {
+                      _openEditSheet();
+                    }
+                  });
+                  return false;
+                }
+
+                final confirmed = await _showDeleteOrLeaveDialog(isOwner);
+                if (confirmed != true) return false;
+                return _performDeleteOrLeave(isOwner);
+              },
+              onDismissed: (direction) {
+                if (direction == DismissDirection.endToStart) {
+                  HapticFeedback.mediumImpact();
+                  widget.onDeleted?.call();
+                }
+              },
+              child: Stack(
+                children: [
+                  _TripCardContent(
+                    trip: trip,
+                    isDark: isDark,
+                    isOngoing: isOngoing,
+                    isUpcoming: isUpcoming,
+                    isArchived: widget.isArchived,
+                    onTap: widget.onTap,
+                    canEditTrip: canEditTrip,
+                    isOwner: isOwner,
+                    onEdit: _openEditSheet,
+                    onDeleteOrLeave: () =>
+                        _confirmDeleteOrLeaveFromMenu(isOwner),
+                  ),
+                  if (_isBusy)
+                    Positioned.fill(
+                      child: ColoredBox(
+                        key: Key('trip-card-loading-${trip.id}'),
+                        color: Colors.black.withValues(alpha: 0.35),
+                        child: const Center(
+                          child: CircularProgressIndicator(),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
-      ),
-      secondaryBackground: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: AppColors.error.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(isOwner ? Icons.delete_outline : Icons.exit_to_app,
-                color: AppColors.error),
-            const SizedBox(height: 4),
-            Text(isOwner ? ref.tr('delete') : ref.tr('leave'),
-                style:
-                    AppTextStyles.labelSmall.copyWith(color: AppColors.error)),
-          ],
-        ),
-      ),
-      confirmDismiss: (direction) async {
-        if (direction == DismissDirection.startToEnd) {
-          if (!canEditTrip) return false;
-          HapticFeedback.selectionClick();
-          Future.delayed(Duration.zero, () {
-            if (context.mounted) {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: AppColors.surface(context),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                ),
-                builder: (context) => EditTripBottomSheet(trip: trip),
-              );
-            }
-          });
-          return false;
-        }
-
-        if (isOwner) {
-          return await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-              backgroundColor: AppColors.surface(context),
-              title: Text(ref.tr('delete_trip_q'), style: AppTextStyles.h4),
-              content: Text(
-                ref.tr('delete_trip_desc', params: {'name': trip.name}),
-                style: AppTextStyles.bodyMedium
-                    .copyWith(color: AppColors.textSecondary(context)),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: Text(ref.tr('cancel')),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: Text(ref.tr('delete'),
-                      style: TextStyle(color: AppColors.error)),
-                ),
-              ],
-            ),
-          );
-        } else {
-          return await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-              backgroundColor: AppColors.surface(context),
-              title: Text(ref.tr('leave_trip_q'), style: AppTextStyles.h4),
-              content: Text(
-                ref.tr('leave_trip_desc', params: {'name': trip.name}),
-                style: AppTextStyles.bodyMedium
-                    .copyWith(color: AppColors.textSecondary(context)),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: Text(ref.tr('cancel')),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: Text(ref.tr('leave'),
-                      style: TextStyle(color: AppColors.error)),
-                ),
-              ],
-            ),
-          );
-        }
-      },
-      onDismissed: (direction) {
-        if (direction == DismissDirection.endToStart) {
-          HapticFeedback.mediumImpact();
-          onDeleted?.call();
-          if (isOwner) {
-            ref.read(tripControllerProvider.notifier).deleteTrip(trip.id);
-            if (context.mounted)
-              showBottomSnackBar(
-                  context, ref.tr('trip_deleted', params: {'name': trip.name}));
-          } else {
-            ref
-                .read(tripControllerProvider.notifier)
-                .leaveTrip(trip.id, userId);
-            if (context.mounted)
-              showBottomSnackBar(
-                  context, ref.tr('left_trip', params: {'name': trip.name}));
-          }
-        }
-      },
-      child: _TripCardContent(
-        trip: trip,
-        isDark: isDark,
-        isOngoing: isOngoing,
-        isUpcoming: isUpcoming,
-        isArchived: isArchived,
-        onTap: onTap,
-        canEditTrip: canEditTrip,
-        isOwner: isOwner,
-        onEdit: () {
-          showModalBottomSheet(
-            context: context,
-            isScrollControlled: true,
-            backgroundColor: AppColors.surface(context),
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-            ),
-            builder: (context) => EditTripBottomSheet(trip: trip),
-          );
-        },
-        onDeleteOrLeave: () => _confirmDeleteOrLeave(context, ref, isOwner),
       ),
     );
   }
 
-  Future<void> _confirmDeleteOrLeave(
-    BuildContext context,
-    WidgetRef ref,
-    bool isOwner,
-  ) async {
-    final confirmed = await showDialog<bool>(
+  void _openEditSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => EditTripBottomSheet(trip: trip),
+    );
+  }
+
+  Future<bool?> _showDeleteOrLeaveDialog(bool isOwner) {
+    return showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface(dialogContext),
@@ -582,29 +530,149 @@ class _TripCard extends ConsumerWidget {
             onPressed: () => Navigator.pop(dialogContext, true),
             child: Text(
               isOwner ? ref.tr('delete') : ref.tr('leave'),
-              style: TextStyle(color: AppColors.error),
+              style: const TextStyle(color: AppColors.error),
             ),
           ),
         ],
       ),
     );
+  }
 
-    if (confirmed != true || !context.mounted) return;
+  Future<void> _confirmDeleteOrLeaveFromMenu(bool isOwner) async {
+    final confirmed = await _showDeleteOrLeaveDialog(isOwner);
+    if (confirmed != true || !mounted) return;
 
-    onDeleted?.call();
-    if (isOwner) {
-      ref.read(tripControllerProvider.notifier).deleteTrip(trip.id);
+    final succeeded = await _performDeleteOrLeave(isOwner);
+    if (succeeded) {
+      widget.onDeleted?.call();
+    }
+  }
+
+  Future<bool> _performDeleteOrLeave(bool isOwner) async {
+    if (_isBusy) return false;
+
+    setState(() => _isBusy = true);
+    try {
+      final controller = ref.read(tripControllerProvider.notifier);
+      final succeeded = isOwner
+          ? await controller.deleteTrip(trip.id)
+          : await controller.leaveTrip(trip.id, userId);
+
+      if (!mounted) return succeeded;
+
+      if (!succeeded) {
+        showBottomSnackBar(
+          context,
+          ref.tr(
+            isOwner ? 'delete_trip_failed' : 'leave_trip_failed',
+            params: {'name': trip.name},
+          ),
+        );
+        return false;
+      }
+
       showBottomSnackBar(
         context,
-        ref.tr('trip_deleted', params: {'name': trip.name}),
+        ref.tr(
+          isOwner ? 'trip_deleted' : 'left_trip',
+          params: {'name': trip.name},
+        ),
+      );
+      return true;
+    } finally {
+      if (mounted) {
+        setState(() => _isBusy = false);
+      }
+    }
+  }
+}
+
+class _TripSwipeBackground extends ConsumerWidget {
+  final double radius;
+  final bool swipingToEdit;
+  final bool swipingToDelete;
+  final bool isOwner;
+
+  const _TripSwipeBackground({
+    super.key,
+    required this.radius,
+    required this.swipingToEdit,
+    required this.swipingToDelete,
+    required this.isOwner,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final Color color;
+    final Widget? action;
+
+    if (swipingToEdit) {
+      color = AppColors.primary.withValues(alpha: 0.15);
+      action = _SwipeActionLabel(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: 20),
+        icon: Icons.edit_outlined,
+        iconColor: AppColors.primary,
+        label: ref.tr('edit'),
+      );
+    } else if (swipingToDelete) {
+      color = AppColors.error.withValues(alpha: 0.15);
+      action = _SwipeActionLabel(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        icon: isOwner ? Icons.delete_outline : Icons.exit_to_app,
+        iconColor: AppColors.error,
+        label: isOwner ? ref.tr('delete') : ref.tr('leave'),
       );
     } else {
-      ref.read(tripControllerProvider.notifier).leaveTrip(trip.id, userId);
-      showBottomSnackBar(
-        context,
-        ref.tr('left_trip', params: {'name': trip.name}),
-      );
+      color = Colors.transparent;
+      action = null;
     }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: action ?? const SizedBox.expand(),
+    );
+  }
+}
+
+class _SwipeActionLabel extends StatelessWidget {
+  final Alignment alignment;
+  final EdgeInsets padding;
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+
+  const _SwipeActionLabel({
+    required this.alignment,
+    required this.padding,
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: alignment,
+      child: Padding(
+        padding: padding,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: iconColor),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: AppTextStyles.labelSmall.copyWith(color: iconColor),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -669,6 +737,10 @@ class _TripCardContentState extends State<_TripCardContent>
   Widget build(BuildContext context) {
     final cardColor =
         widget.isDark ? AppColors.card(context) : AppColors.cardLight;
+    final archivedCardColor = Color.alphaBlend(
+      AppColors.textTertiary(context).withValues(alpha: 0.10),
+      cardColor,
+    );
 
     return GestureDetector(
       onTap: widget.onTap,
@@ -683,11 +755,9 @@ class _TripCardContentState extends State<_TripCardContent>
               widget.isOngoing ? 8.0 + (_pulseAnim.value * 12.0) : 0.0;
 
           return Container(
-            margin: const EdgeInsets.only(bottom: 12),
+            key: Key('trip-card-surface-${widget.trip.id}'),
             decoration: BoxDecoration(
-              color: widget.isArchived
-                  ? cardColor.withValues(alpha: 0.5)
-                  : cardColor,
+              color: widget.isArchived ? archivedCardColor : cardColor,
               borderRadius: BorderRadius.circular(20),
               border: widget.isOngoing
                   ? Border.all(
@@ -720,109 +790,106 @@ class _TripCardContentState extends State<_TripCardContent>
             child: child,
           );
         },
-        child: Opacity(
-          opacity: widget.isArchived ? 0.65 : 1.0,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    _StatusBadge(
-                      isOngoing: widget.isOngoing,
-                      isUpcoming: widget.isUpcoming,
-                      isArchived: widget.isArchived,
-                    ),
-                    const Spacer(),
-                    _MemberAvatars(count: widget.trip.members.length),
-                    PopupMenuButton<String>(
-                      key: Key('trip-menu-${widget.trip.id}'),
-                      tooltip: context.tr('edit'),
-                      padding: EdgeInsets.zero,
-                      icon: Icon(
-                        Icons.more_vert,
-                        color: widget.isDark
-                            ? AppColors.textTertiary(context)
-                            : AppColors.textTertiaryLight,
-                      ),
-                      onSelected: (value) {
-                        if (value == 'edit') {
-                          widget.onEdit();
-                        } else if (value == 'delete') {
-                          widget.onDeleteOrLeave();
-                        }
-                      },
-                      itemBuilder: (context) => [
-                        if (widget.canEditTrip)
-                          PopupMenuItem(
-                            value: 'edit',
-                            child: Text(context.tr('edit')),
-                          ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Text(
-                            widget.isOwner
-                                ? context.tr('delete')
-                                : context.tr('leave'),
-                            style: const TextStyle(color: AppColors.error),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  widget.trip.destination,
-                  style: AppTextStyles.h3.copyWith(
-                    fontSize: 22,
-                    color: widget.isDark
-                        ? AppColors.textPrimary(context)
-                        : AppColors.textPrimaryLight,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _StatusBadge(
+                    isOngoing: widget.isOngoing,
+                    isUpcoming: widget.isUpcoming,
+                    isArchived: widget.isArchived,
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.trip.name,
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: widget.isDark
-                        ? AppColors.textSecondary(context)
-                        : AppColors.textSecondaryLight,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_today_outlined,
-                      size: 14,
+                  const Spacer(),
+                  _MemberAvatars(count: widget.trip.members.length),
+                  PopupMenuButton<String>(
+                    key: Key('trip-menu-${widget.trip.id}'),
+                    tooltip: context.tr('edit'),
+                    padding: EdgeInsets.zero,
+                    icon: Icon(
+                      Icons.more_vert,
                       color: widget.isDark
                           ? AppColors.textTertiary(context)
                           : AppColors.textTertiaryLight,
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${DateFormat('MMM dd', Intl.getCurrentLocale()).format(widget.trip.startDate)} → ${DateFormat('MMM dd, yyyy', Intl.getCurrentLocale()).format(widget.trip.endDate)}',
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: widget.isDark
-                            ? AppColors.textSecondary(context)
-                            : AppColors.textSecondaryLight,
+                    onSelected: (value) {
+                      if (value == 'edit') {
+                        widget.onEdit();
+                      } else if (value == 'delete') {
+                        widget.onDeleteOrLeave();
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      if (widget.canEditTrip)
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: Text(context.tr('edit')),
+                        ),
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Text(
+                          widget.isOwner
+                              ? context.tr('delete')
+                              : context.tr('leave'),
+                          style: const TextStyle(color: AppColors.error),
+                        ),
                       ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${widget.trip.numberOfDays} ${widget.trip.numberOfDays == 1 ? context.tr('trip_day') : context.tr('trip_days')}',
-                      style: AppTextStyles.labelSmall.copyWith(
-                        color: widget.isArchived
-                            ? AppColors.textTertiary(context)
-                            : AppColors.primary,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                widget.trip.destination,
+                style: AppTextStyles.h3.copyWith(
+                  fontSize: 22,
+                  color: widget.isDark
+                      ? AppColors.textPrimary(context)
+                      : AppColors.textPrimaryLight,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                widget.trip.name,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: widget.isDark
+                      ? AppColors.textSecondary(context)
+                      : AppColors.textSecondaryLight,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Icon(
+                    Icons.calendar_today_outlined,
+                    size: 14,
+                    color: widget.isDark
+                        ? AppColors.textTertiary(context)
+                        : AppColors.textTertiaryLight,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${DateFormat('MMM dd', Intl.getCurrentLocale()).format(widget.trip.startDate)} → ${DateFormat('MMM dd, yyyy', Intl.getCurrentLocale()).format(widget.trip.endDate)}',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: widget.isDark
+                          ? AppColors.textSecondary(context)
+                          : AppColors.textSecondaryLight,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${widget.trip.numberOfDays} ${widget.trip.numberOfDays == 1 ? context.tr('trip_day') : context.tr('trip_days')}',
+                    style: AppTextStyles.labelSmall.copyWith(
+                      color: widget.isArchived
+                          ? AppColors.textTertiary(context)
+                          : AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
