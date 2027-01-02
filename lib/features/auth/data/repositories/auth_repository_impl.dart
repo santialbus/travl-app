@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:travl/features/auth/domain/entities/user_avatar.dart';
 
 import '../../domain/entities/user_entity.dart';
+import '../../domain/nickname_store.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
 
@@ -45,18 +46,34 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String password,
     required String name,
+    required String nickname,
   }) async {
     try {
       return await _remoteDataSource.signUpWithEmailPassword(
         email: email,
         password: password,
         name: name,
+        nickname: nickname,
       );
     } on FirebaseAuthException {
+      rethrow;
+    } on NicknameTakenException {
+      rethrow;
+    } on NicknameInvalidException {
       rethrow;
     } catch (e) {
       throw Exception('Sign up failed: $e');
     }
+  }
+
+  @override
+  Future<bool> isNicknameAvailable(String nick, {String? currentUid}) {
+    return _remoteDataSource.isNicknameAvailable(nick, currentUid: currentUid);
+  }
+
+  @override
+  Future<UserEntity> updateNickname(String nickname) {
+    return _remoteDataSource.updateNickname(nickname);
   }
 
   @override
@@ -112,6 +129,11 @@ class AuthRepositoryImpl implements AuthRepository {
       await _remoteDataSource.sendPasswordResetEmail(email);
     } on FirebaseAuthException {
       rethrow;
+    } on UnknownNicknameException {
+      throw FirebaseAuthException(
+        code: 'invalid-credential',
+        message: 'Invalid credentials',
+      );
     } catch (e) {
       throw Exception('Failed to send password reset email: $e');
     }

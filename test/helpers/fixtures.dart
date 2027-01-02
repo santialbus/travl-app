@@ -8,12 +8,14 @@ import 'package:travl/features/trip/domain/entities/trip_entity.dart';
 UserEntity testUser({
   String id = 'user-1',
   String name = 'Ada',
+  String? nickname = 'ada',
   String email = 'ada@travl.app',
   String preferredCurrency = 'EUR',
 }) {
   return UserEntity(
     id: id,
     name: name,
+    nickname: nickname,
     email: email,
     avatar: null,
     tripsOwned: const [],

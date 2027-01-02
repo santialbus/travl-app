@@ -39,6 +39,7 @@ class ProfileTab extends ConsumerWidget {
                   ProfileHeader(
                     name: user.name,
                     email: user.email,
+                    nickname: user.nickname,
                     photoUrl: user.photoUrl,
                     avatar: user.avatar,
                     onAvatarTap: () =>
@@ -51,6 +52,19 @@ class ProfileTab extends ConsumerWidget {
                     value: user.name,
                     onTap: () =>
                         showProfileEditNameDialog(context, ref, user.name),
+                  ),
+                  ProfileSettingsItem(
+                    icon: Icons.alternate_email,
+                    title: ref.tr('nickname'),
+                    value: user.nickname == null || user.nickname!.isEmpty
+                        ? null
+                        : '@${user.nickname}',
+                    onTap: () => showProfileEditNicknameDialog(
+                      context,
+                      ref,
+                      currentNick: user.nickname,
+                      uid: user.id,
+                    ),
                   ),
                   ProfileSettingsItem(
                     icon: Icons.email_outlined,

@@ -54,6 +54,12 @@ List<Override> defaultOverrides({
       if (userId == 'user-3') return 'Mia';
       return 'Unknown';
     }),
+    userNicknameProvider.overrideWith((ref, userId) async {
+      if (userId == 'user-1') return 'ada';
+      if (userId == 'user-2') return 'quinn';
+      if (userId == 'user-3') return 'mia';
+      return null;
+    }),
   ];
 }
 
