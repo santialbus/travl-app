@@ -10,9 +10,11 @@ import '../../../../core/constants/route_constants.dart';
 import '../../../../core/utils/nickname.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/responsive_body.dart';
+import '../../domain/google_auth.dart';
 import '../../domain/nickname_store.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_button.dart';
+import '../widgets/google_account_link_dialog.dart';
 import '../widgets/nickname_field.dart';
 import '../widgets/password_reset_dialog.dart';
 
@@ -31,6 +33,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   final _nicknameFieldKey = GlobalKey<NicknameFieldState>();
 
   bool _isSignUp = false;
+  bool _linkDialogOpen = false;
 
   @override
   void dispose() {
@@ -81,7 +84,7 @@ class _AuthPageState extends ConsumerState<AuthPage> {
       case 'user-not-found':
       case 'invalid-credential':
       case 'invalid-login-credentials':
-        return context.tr('auth_error_invalid_credentials');
+        return context.tr('auth_error_invalid_credentials_or_google');
 
       case 'nickname-taken':
         return context.tr('nickname_taken');
@@ -90,7 +93,10 @@ class _AuthPageState extends ConsumerState<AuthPage> {
         return context.tr('nickname_invalid_chars');
 
       case 'email-already-in-use':
-        return context.tr('auth_error_email_in_use');
+        return context.tr('auth_error_email_in_use_use_google');
+
+      case 'use-google-sign-in':
+        return context.tr('auth_error_use_google');
 
       case 'weak-password':
         return context.tr('auth_error_weak_password');
@@ -117,12 +123,49 @@ class _AuthPageState extends ConsumerState<AuthPage> {
 
     if (!mounted) return;
 
+    await _handleGoogleAuthOutcome();
+  }
+
+  Future<void> _handleGoogleAuthOutcome() async {
     final authState = ref.read(authControllerProvider);
 
     if (authState.user != null) {
       context.go(RouteConstants.home);
-    } else if (authState.error != null) {
-      _showError(_getAuthErrorMessage(authState.error!));
+      return;
+    }
+
+    if (authState.pendingGoogleLinkEmail != null ||
+        authState.error == googleAccountExistsCode) {
+      await _showGoogleAccountLinkDialog(
+        authState.pendingGoogleLinkEmail ?? '',
+      );
+      return;
+    }
+
+    final error = authState.error;
+    if (error == null || isGoogleSignInCancelCode(error)) return;
+    _showError(_getAuthErrorMessage(error));
+  }
+
+  Future<void> _showGoogleAccountLinkDialog(String email) async {
+    if (_linkDialogOpen || !mounted) return;
+    _linkDialogOpen = true;
+    try {
+      final linked = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => Theme(
+          data: AppTheme.darkTheme,
+          child: GoogleAccountLinkDialog(email: email),
+        ),
+      );
+
+      if (!mounted) return;
+      if (linked == true && ref.read(authControllerProvider).user != null) {
+        context.go(RouteConstants.home);
+      }
+    } finally {
+      _linkDialogOpen = false;
     }
   }
 
@@ -281,7 +324,26 @@ class _AuthPageState extends ConsumerState<AuthPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final authState = ref.read(authControllerProvider);
+      if (authState.pendingGoogleLinkEmail != null) {
+        _showGoogleAccountLinkDialog(authState.pendingGoogleLinkEmail!);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    ref.listen<AuthState>(authControllerProvider, (previous, next) {
+      final pending = next.pendingGoogleLinkEmail;
+      if (pending != null && previous?.pendingGoogleLinkEmail != pending) {
+        _showGoogleAccountLinkDialog(pending);
+      }
+    });
+
     final authState = ref.watch(authControllerProvider);
     final size = MediaQuery.sizeOf(context);
     final isLoading = authState.isLoading;

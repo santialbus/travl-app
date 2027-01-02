@@ -9,6 +9,12 @@ abstract class AuthRepository {
   // Sign in with Google
   Future<UserEntity> signInWithGoogle();
 
+  /// Completes a web Google redirect, if one is pending.
+  Future<UserEntity?> completeGoogleRedirectSignIn();
+
+  /// Signs into the existing password account and links the pending Google credential.
+  Future<UserEntity> linkGoogleAccountWithPassword(String password);
+
   // Sign in with Email/Password
   Future<UserEntity> signInWithEmailPassword(String email, String password);
 

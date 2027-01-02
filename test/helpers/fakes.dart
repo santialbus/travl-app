@@ -27,12 +27,20 @@ class FakeAuthRepository implements AuthRepository {
 
   UserEntity? currentUser;
   String? nextErrorCode;
+  Object? nextGoogleError;
+  UserEntity? nextGoogleRedirectUser;
+  Object? nextGoogleRedirectError;
+  Object? nextLinkError;
   int signInCalls = 0;
   int signUpCalls = 0;
+  int googleSignInCalls = 0;
+  int googleRedirectCalls = 0;
+  int googleLinkCalls = 0;
   int nicknameUpdateCalls = 0;
   String? lastSignInIdentifier;
   String? lastSignUpNickname;
   String? lastUpdatedNickname;
+  String? lastLinkedPassword;
   final Set<String> takenNicknames;
 
   final _controller = StreamController<UserEntity?>.broadcast();
@@ -108,6 +116,35 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Future<UserEntity> signInWithGoogle() async {
+    googleSignInCalls++;
+    if (nextGoogleError != null) {
+      throw nextGoogleError!;
+    }
+    currentUser = testUser();
+    _controller.add(currentUser);
+    return currentUser!;
+  }
+
+  @override
+  Future<UserEntity?> completeGoogleRedirectSignIn() async {
+    googleRedirectCalls++;
+    if (nextGoogleRedirectError != null) {
+      throw nextGoogleRedirectError!;
+    }
+    if (nextGoogleRedirectUser != null) {
+      currentUser = nextGoogleRedirectUser;
+      _controller.add(currentUser);
+    }
+    return nextGoogleRedirectUser;
+  }
+
+  @override
+  Future<UserEntity> linkGoogleAccountWithPassword(String password) async {
+    googleLinkCalls++;
+    lastLinkedPassword = password;
+    if (nextLinkError != null) {
+      throw nextLinkError!;
+    }
     currentUser = testUser();
     _controller.add(currentUser);
     return currentUser!;

@@ -4,6 +4,7 @@ import 'package:travl/features/auth/domain/entities/user_avatar.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import '../../domain/entities/user_entity.dart';
+import '../../domain/google_auth.dart';
 import '../../domain/nickname_store.dart';
 import '../../domain/repositories/auth_repository.dart';
 
@@ -18,8 +19,18 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepositoryImpl(dataSource);
 });
 
+// Completes a pending Google redirect before the session stream starts, so a
+// new federated user is written to Firestore before splash reads auth state.
+final googleAuthBootstrapProvider = FutureProvider<void>((ref) async {
+  await ref.read(authControllerProvider.notifier).completeGoogleRedirect();
+});
+
 // Auth State Provider (stream of current user)
 final authStateProvider = StreamProvider<UserEntity?>((ref) {
+  final bootstrap = ref.watch(googleAuthBootstrapProvider);
+  if (bootstrap.isLoading) {
+    return Stream<UserEntity?>.multi((_) {});
+  }
   final repository = ref.watch(authRepositoryProvider);
   return repository.authStateChanges();
 });
@@ -42,22 +53,27 @@ class AuthState {
   final bool isLoading;
   final String? error;
   final UserEntity? user;
+  final String? pendingGoogleLinkEmail;
 
   AuthState({
     this.isLoading = false,
     this.error,
     this.user,
+    this.pendingGoogleLinkEmail,
   });
 
   AuthState copyWith({
     bool? isLoading,
     String? error,
     UserEntity? user,
+    String? pendingGoogleLinkEmail,
   }) {
     return AuthState(
       isLoading: isLoading ?? this.isLoading,
       error: error,
       user: user ?? this.user,
+      pendingGoogleLinkEmail:
+          pendingGoogleLinkEmail ?? this.pendingGoogleLinkEmail,
     );
   }
 }
@@ -70,7 +86,10 @@ class AuthController extends StateNotifier<AuthState> {
 
   String _getErrorCode(Object error) {
     if (error is FirebaseAuthException) {
-      return error.code;
+      return normalizeAuthCode(error.code);
+    }
+    if (error is AccountLinkRequiredException) {
+      return googleAccountExistsCode;
     }
     if (error is NicknameTakenException) {
       return 'nickname-taken';
@@ -82,17 +101,73 @@ class AuthController extends StateNotifier<AuthState> {
     return 'unknown';
   }
 
-  Future<void> signInWithGoogle() async {
-    state = state.copyWith(isLoading: true, error: null);
+  bool _isSilentGoogleCancel(Object error) {
+    if (error is GoogleSignInCancelledException) return true;
+    if (error is GoogleRedirectStartedException) return true;
+    if (error is FirebaseAuthException) {
+      return isGoogleSignInCancelCode(error.code);
+    }
+    return false;
+  }
+
+  Future<void> completeGoogleRedirect() async {
     try {
-      final user = await _repository.signInWithGoogle();
-      state = state.copyWith(isLoading: false, user: user);
+      final user = await _repository.completeGoogleRedirectSignIn();
+      if (user != null) {
+        state = AuthState(user: user);
+      }
+    } on AccountLinkRequiredException catch (e) {
+      state = AuthState(
+        error: googleAccountExistsCode,
+        pendingGoogleLinkEmail: e.email,
+      );
     } catch (e) {
+      if (_isSilentGoogleCancel(e)) return;
       state = state.copyWith(
         isLoading: false,
         error: _getErrorCode(e),
       );
     }
+  }
+
+  Future<void> signInWithGoogle() async {
+    state = AuthState(isLoading: true);
+    try {
+      final user = await _repository.signInWithGoogle();
+      state = AuthState(user: user);
+    } on AccountLinkRequiredException catch (e) {
+      state = AuthState(
+        error: googleAccountExistsCode,
+        pendingGoogleLinkEmail: e.email,
+      );
+    } catch (e) {
+      if (_isSilentGoogleCancel(e)) {
+        state = AuthState();
+        return;
+      }
+      state = AuthState(
+        isLoading: false,
+        error: _getErrorCode(e),
+      );
+    }
+  }
+
+  Future<void> linkGoogleAccountWithPassword(String password) async {
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final user = await _repository.linkGoogleAccountWithPassword(password);
+      state = AuthState(user: user);
+    } catch (e) {
+      state = AuthState(
+        isLoading: false,
+        error: _getErrorCode(e),
+        pendingGoogleLinkEmail: state.pendingGoogleLinkEmail,
+      );
+    }
+  }
+
+  void cancelGoogleAccountLink() {
+    state = AuthState();
   }
 
   Future<void> signInWithEmailPassword(String email, String password) async {
