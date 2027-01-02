@@ -16,6 +16,7 @@ class TripModel extends TripEntity {
     required super.inviteCode,
     super.coverImage,
     required super.createdAt,
+    super.shareId,
   });
 
   factory TripModel.fromFirestore(DocumentSnapshot doc) {
@@ -38,6 +39,7 @@ class TripModel extends TripEntity {
       inviteCode: data[FirebaseConstants.tripInviteCodeField] as String,
       coverImage: data[FirebaseConstants.tripCoverImageField] as String?,
       createdAt: _asDateTime(data[FirebaseConstants.tripCreatedAtField])!,
+      shareId: data[FirebaseConstants.tripShareIdField] as String?,
     );
   }
 
@@ -63,6 +65,7 @@ class TripModel extends TripEntity {
       FirebaseConstants.tripInviteCodeField: inviteCode,
       FirebaseConstants.tripCoverImageField: coverImage,
       FirebaseConstants.tripCreatedAtField: Timestamp.fromDate(createdAt),
+      if (shareId != null) FirebaseConstants.tripShareIdField: shareId,
     };
   }
 
@@ -78,6 +81,7 @@ class TripModel extends TripEntity {
     String? inviteCode,
     String? coverImage,
     DateTime? createdAt,
+    String? shareId,
   }) {
     return TripModel(
       id: id ?? this.id,
@@ -91,6 +95,7 @@ class TripModel extends TripEntity {
       inviteCode: inviteCode ?? this.inviteCode,
       coverImage: coverImage ?? this.coverImage,
       createdAt: createdAt ?? this.createdAt,
+      shareId: shareId ?? this.shareId,
     );
   }
 }

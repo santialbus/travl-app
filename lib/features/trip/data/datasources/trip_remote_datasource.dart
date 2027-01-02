@@ -255,6 +255,27 @@ class TripRemoteDataSource {
       }
 
       final trip = TripModel.fromFirestore(tripDoc);
+
+      // Primero la copia pública y el índice privado, mientras el viaje
+      // sigue existiendo para que las reglas autoricen el borrado.
+      final shareId = trip.shareId?.trim() ?? '';
+      if (shareId.isNotEmpty) {
+        final sharedRef = _firestore
+            .collection(FirebaseConstants.sharedItinerariesCollection)
+            .doc(shareId);
+        final sharedDoc = await sharedRef.get();
+        if (sharedDoc.exists) {
+          await sharedRef.delete();
+        }
+        final indexRef = _firestore
+            .collection(FirebaseConstants.tripSharesCollection)
+            .doc(shareId);
+        final indexDoc = await indexRef.get();
+        if (indexDoc.exists) {
+          await indexRef.delete();
+        }
+      }
+
       final refsToDelete = <DocumentReference>[
         ...await _documentRefsForTrip(
           FirebaseConstants.daysCollection,

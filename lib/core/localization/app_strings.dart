@@ -2424,6 +2424,184 @@ class AppStrings {
       'fr': 'Saisissez votre e-mail ou votre pseudo.',
       'ja': 'メールアドレスまたはニックネームを入力してください。'
     },
+
+    // ─── Shared itinerary ─────────────────────────────────────
+    'share_itinerary': {
+      'en': 'Share itinerary',
+      'es': 'Compartir itinerario',
+      'de': 'Reiseplan teilen',
+      'fr': 'Partager l\'itinéraire',
+      'ja': '旅程を共有'
+    },
+    'shared_itinerary': {
+      'en': 'Shared itinerary',
+      'es': 'Itinerario compartido',
+      'de': 'Geteilter Reiseplan',
+      'fr': 'Itinéraire partagé',
+      'ja': '共有された旅程'
+    },
+    'share_review_warning': {
+      'en':
+          'Review every description before publishing. They may contain booking codes or personal data.',
+      'es':
+          'Revisa todas las descripciones antes de publicar. Pueden contener reservas o datos personales.',
+      'de':
+          'Prüfe alle Beschreibungen vor dem Veröffentlichen. Sie können Buchungen oder persönliche Daten enthalten.',
+      'fr':
+          'Vérifiez toutes les descriptions avant de publier. Elles peuvent contenir des réservations ou des données personnelles.',
+      'ja': '公開する前にすべての説明を確認してください。予約情報や個人情報が含まれている場合があります。'
+    },
+    'share_publish': {
+      'en': 'Publish',
+      'es': 'Publicar',
+      'de': 'Veröffentlichen',
+      'fr': 'Publier',
+      'ja': '公開する'
+    },
+    'share_publish_failed': {
+      'en': 'Could not publish the itinerary.',
+      'es': 'No se pudo publicar el itinerario.',
+      'de': 'Der Reiseplan konnte nicht veröffentlicht werden.',
+      'fr': 'Impossible de publier l\'itinéraire.',
+      'ja': '旅程を公開できませんでした。'
+    },
+    'share_copy_link': {
+      'en': 'Copy link',
+      'es': 'Copiar enlace',
+      'de': 'Link kopieren',
+      'fr': 'Copier le lien',
+      'ja': 'リンクをコピー'
+    },
+    'share_send_link': {
+      'en': 'Share link',
+      'es': 'Compartir enlace',
+      'de': 'Link teilen',
+      'fr': 'Partager le lien',
+      'ja': 'リンクを共有'
+    },
+    'share_link_copied': {
+      'en': 'Link copied',
+      'es': 'Enlace copiado',
+      'de': 'Link kopiert',
+      'fr': 'Lien copié',
+      'ja': 'リンクをコピーしました'
+    },
+    'share_link_message': {
+      'en': 'View this itinerary: {link}',
+      'es': 'Mira este itinerario: {link}',
+      'de': 'Sieh dir diesen Reiseplan an: {link}',
+      'fr': 'Consultez cet itinéraire : {link}',
+      'ja': 'この旅程を見る: {link}'
+    },
+    'share_update': {
+      'en': 'Update',
+      'es': 'Actualizar',
+      'de': 'Aktualisieren',
+      'fr': 'Mettre à jour',
+      'ja': '更新'
+    },
+    'share_updated': {
+      'en': 'Shared itinerary updated',
+      'es': 'Itinerario compartido actualizado',
+      'de': 'Geteilter Reiseplan aktualisiert',
+      'fr': 'Itinéraire partagé mis à jour',
+      'ja': '共有した旅程を更新しました'
+    },
+    'share_update_failed': {
+      'en': 'Could not update the shared itinerary.',
+      'es': 'No se pudo actualizar el itinerario compartido.',
+      'de': 'Der geteilte Reiseplan konnte nicht aktualisiert werden.',
+      'fr': 'Impossible de mettre à jour l\'itinéraire partagé.',
+      'ja': '共有した旅程を更新できませんでした。'
+    },
+    'share_disable': {
+      'en': 'Disable',
+      'es': 'Desactivar',
+      'de': 'Deaktivieren',
+      'fr': 'Désactiver',
+      'ja': '無効にする'
+    },
+    'share_disable_q': {
+      'en': 'Disable sharing?',
+      'es': '¿Desactivar el uso compartido?',
+      'de': 'Freigabe deaktivieren?',
+      'fr': 'Désactiver le partage ?',
+      'ja': '共有を無効にしますか？'
+    },
+    'share_disable_desc': {
+      'en':
+          'The public link will stop working. If you share again, a new link will be created.',
+      'es':
+          'El enlace público dejará de funcionar. Si vuelves a compartir, se creará un enlace nuevo.',
+      'de':
+          'Der öffentliche Link funktioniert danach nicht mehr. Beim erneuten Teilen wird ein neuer Link erstellt.',
+      'fr':
+          'Le lien public cessera de fonctionner. Si vous partagez à nouveau, un nouveau lien sera créé.',
+      'ja': '公開リンクは使えなくなります。再度共有すると新しいリンクが作成されます。'
+    },
+    'share_disabled': {
+      'en': 'Sharing disabled',
+      'es': 'Uso compartido desactivado',
+      'de': 'Freigabe deaktiviert',
+      'fr': 'Partage désactivé',
+      'ja': '共有を無効にしました'
+    },
+    'share_disable_failed': {
+      'en': 'Could not disable sharing.',
+      'es': 'No se pudo desactivar el uso compartido.',
+      'de': 'Die Freigabe konnte nicht deaktiviert werden.',
+      'fr': 'Impossible de désactiver le partage.',
+      'ja': '共有を無効にできませんでした。'
+    },
+    'share_not_found': {
+      'en': 'This itinerary doesn\'t exist or is no longer shared.',
+      'es': 'Este itinerario no existe o ya no está compartido.',
+      'de': 'Dieser Reiseplan existiert nicht oder wird nicht mehr geteilt.',
+      'fr': 'Cet itinéraire n\'existe pas ou n\'est plus partagé.',
+      'ja': 'この旅程は存在しないか、現在共有されていません。'
+    },
+    'share_owner_only': {
+      'en': 'Only the trip owner can share the itinerary.',
+      'es': 'Solo el propietario del viaje puede compartir el itinerario.',
+      'de': 'Nur der Reiseeigentümer kann den Reiseplan teilen.',
+      'fr': 'Seul le propriétaire du voyage peut partager l\'itinéraire.',
+      'ja': '旅程を共有できるのは旅行のオーナーだけです。'
+    },
+    'share_saved': {
+      'en': 'Itinerary saved',
+      'es': 'Itinerario guardado',
+      'de': 'Reiseplan gespeichert',
+      'fr': 'Itinéraire enregistré',
+      'ja': '旅程を保存しました'
+    },
+    'share_remove_saved': {
+      'en': 'Remove',
+      'es': 'Quitar',
+      'de': 'Entfernen',
+      'fr': 'Retirer',
+      'ja': '削除'
+    },
+    'shared_section': {
+      'en': 'Shared',
+      'es': 'Compartidos',
+      'de': 'Geteilt',
+      'fr': 'Partagés',
+      'ja': '共有'
+    },
+    'share_unavailable': {
+      'en': 'Not available',
+      'es': 'No disponible',
+      'de': 'Nicht verfügbar',
+      'fr': 'Indisponible',
+      'ja': '利用できません'
+    },
+    'open_maps': {
+      'en': 'Open in Maps',
+      'es': 'Abrir en Mapas',
+      'de': 'In Karten öffnen',
+      'fr': 'Ouvrir dans Plans',
+      'ja': 'マップで開く'
+    },
   };
 
   static const List<String> supportedLanguageCodes = [

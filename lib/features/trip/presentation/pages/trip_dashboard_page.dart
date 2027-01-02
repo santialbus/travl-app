@@ -222,6 +222,19 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
                         onPressed: () =>
                             _showMembersSheet(context, widget.trip),
                       ),
+                      if (trip.ownerId ==
+                          ref.watch(authStateProvider).valueOrNull?.id)
+                        IconButton(
+                          key: const Key('share-itinerary-button'),
+                          tooltip: context.tr('share_itinerary'),
+                          icon: Icon(
+                            Icons.public_outlined,
+                            color: AppColors.textSecondary(context),
+                          ),
+                          onPressed: () => context.push(
+                            '/trip/${trip.id}/share-preview',
+                          ),
+                        ),
                       if (ref.watch(canInviteMembersProvider(trip.id)))
                         IconButton(
                           icon: Icon(
@@ -351,6 +364,22 @@ class _TripDashboardContentState extends ConsumerState<_TripDashboardContent>
                             ),
                           ],
                         ),
+                        if (!widget.isReadOnly &&
+                            trip.ownerId ==
+                                ref.watch(authStateProvider).valueOrNull?.id) ...[
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              key: const Key('share-itinerary-cta'),
+                              onPressed: () => context.push(
+                                '/trip/${trip.id}/share-preview',
+                              ),
+                              icon: const Icon(Icons.public_outlined, size: 18),
+                              label: Text(context.tr('share_itinerary')),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

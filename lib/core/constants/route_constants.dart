@@ -10,4 +10,6 @@ class RouteConstants {
   static const String activityDetail = '/trip/:tripId/activity/:activityId';
   static const String qrScanner = '/qr-scanner';
   static const String notifications = '/notifications';
+  static const String shareItinerary = '/share/:shareId';
+  static const String sharePreview = '/trip/:tripId/share-preview';
 }

@@ -14,6 +14,8 @@ class TripEntity {
   final String inviteCode;
   final String? coverImage;
   final DateTime createdAt;
+  /// Public itinerary share id, present only while the owner has sharing enabled.
+  final String? shareId;
 
   const TripEntity({
     required this.id,
@@ -27,6 +29,7 @@ class TripEntity {
     required this.inviteCode,
     this.coverImage,
     required this.createdAt,
+    this.shareId,
   });
 
   int get numberOfDays {
