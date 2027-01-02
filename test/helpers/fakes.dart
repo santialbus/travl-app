@@ -15,6 +15,8 @@ import 'package:travl/features/notifications/data/datasources/notification_remot
 import 'package:travl/features/trip/domain/entities/checklist_item_entity.dart';
 import 'package:travl/features/trip/domain/repositories/checklist_repository.dart';
 import 'package:travl/features/trip/domain/repositories/trip_repository.dart';
+import 'package:travl/features/share/domain/share_repository.dart';
+import 'package:travl/features/share/domain/shared_itinerary.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'fixtures.dart';
@@ -277,9 +279,12 @@ class FakeActivityRemoteDataSource extends ActivityRemoteDataSource {
 }
 
 class FakeTripRepository implements TripRepository {
-  FakeTripRepository({TripEntity? trip}) : trip = trip ?? testTrip();
+  FakeTripRepository({TripEntity? trip, List<TripEntity>? trips})
+      : trip = trip ?? (trips != null && trips.isNotEmpty ? trips.first : testTrip()),
+        trips = trips;
 
   TripEntity trip;
+  List<TripEntity>? trips;
   String? joinError;
   Object? deleteError;
   Object? leaveError;
@@ -315,7 +320,7 @@ class FakeTripRepository implements TripRepository {
 
   @override
   Stream<List<TripEntity>> getUserTrips(String userId) async* {
-    yield [trip];
+    yield trips ?? [trip];
   }
 
   @override
@@ -448,6 +453,111 @@ class FakeChecklistRepository implements ChecklistRepository {
   }
 
   Future<void> dispose() => _controller.close();
+}
+
+class FakeShareRepository implements ShareRepository {
+  FakeShareRepository({
+    this.publicItinerary,
+    this.preview,
+    this.ownShare = false,
+    List<SavedItinerary>? saved,
+  }) : saved = List<SavedItinerary>.of(saved ?? const []);
+
+  SharedItinerary? publicItinerary;
+  SharedItinerary? preview;
+  bool ownShare;
+  bool savedFlag = false;
+  List<SavedItinerary> saved;
+  String publishedShareId = 'abcdefghijklmnopqrstuv';
+  int publishCalls = 0;
+
+  @override
+  Future<SharedItinerary?> getPublicItinerary(String shareId) async {
+    return publicItinerary;
+  }
+
+  @override
+  Future<Map<String, dynamic>> buildSanitizedCopy(String tripId) async {
+    final itinerary = preview ?? publicItinerary;
+    if (itinerary == null) {
+      return {
+        'name': 'Lisbon',
+        'destination': 'Portugal',
+        'startDate': DateTime.utc(2026, 6, 1).toIso8601String(),
+        'endDate': DateTime.utc(2026, 6, 5).toIso8601String(),
+        'days': const [],
+        'updatedAt': DateTime.utc(2026, 6, 1).toIso8601String(),
+      };
+    }
+    return {
+      'name': itinerary.name,
+      'destination': itinerary.destination,
+      'startDate': itinerary.startDate.toIso8601String(),
+      'endDate': itinerary.endDate.toIso8601String(),
+      'days': [
+        for (final day in itinerary.days)
+          {
+            'date': day.date.toIso8601String(),
+            'title': day.title,
+            'dayNumber': day.dayNumber,
+            'activities': [
+              for (final activity in day.activities)
+                {
+                  'type': activity.type,
+                  'title': activity.title,
+                  if (activity.time != null)
+                    'time': activity.time!.toIso8601String(),
+                  if (activity.description != null)
+                    'description': activity.description,
+                  if (activity.locationName != null)
+                    'locationName': activity.locationName,
+                },
+            ],
+          },
+      ],
+      'updatedAt': DateTime.utc(2026, 6, 1).toIso8601String(),
+    };
+  }
+
+  @override
+  Future<String> publish(String tripId) async {
+    publishCalls++;
+    return publishedShareId;
+  }
+
+  @override
+  Future<void> update(String tripId) async {}
+
+  @override
+  Future<void> disable(String tripId) async {}
+
+  @override
+  Future<void> deleteShareArtifacts(String shareId) async {}
+
+  @override
+  Future<bool> isOwnShare(String shareId) async => ownShare;
+
+  @override
+  Future<void> saveItinerary({
+    required String shareId,
+    required SharedItinerary itinerary,
+  }) async {
+    savedFlag = true;
+  }
+
+  @override
+  Future<void> removeSavedItinerary(String shareId) async {
+    saved.removeWhere((item) => item.shareId == shareId);
+    savedFlag = false;
+  }
+
+  @override
+  Future<bool> isSaved(String shareId) async => savedFlag;
+
+  @override
+  Stream<List<SavedItinerary>> watchSavedItineraries(String uid) async* {
+    yield List<SavedItinerary>.of(saved);
+  }
 }
 
 class FakeNotificationRemoteDataSource extends NotificationRemoteDataSource {

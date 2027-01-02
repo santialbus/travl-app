@@ -178,7 +178,8 @@ service cloud.firestore {
             'members',
             'memberIds',
             'cohostIds',
-            'joinCode'
+            'joinCode',
+            'shareId'
           ])
           && request.auth.uid in request.resource.data.memberIds;
       }
@@ -258,6 +259,65 @@ service cloud.firestore {
       allow create: if isMember(request.resource.data.tripId);
       allow update: if isMember(resource.data.tripId)
         && request.resource.data.tripId == resource.data.tripId;
+    }
+
+    function shareIndex(shareId) {
+      return /databases/$(database)/documents/tripShares/$(shareId);
+    }
+
+    function publicItineraryKeysOk() {
+      return request.resource.data.keys().hasOnly([
+        'name',
+        'destination',
+        'startDate',
+        'endDate',
+        'days',
+        'updatedAt'
+      ]);
+    }
+
+    function isShareOwner(shareId) {
+      return signedIn()
+        && exists(shareIndex(shareId))
+        && get(shareIndex(shareId)).data.ownerId == request.auth.uid
+        && trip(get(shareIndex(shareId)).data.tripId).ownerId
+            == request.auth.uid;
+    }
+
+    function isShareOwnerAfter(shareId) {
+      return signedIn()
+        && existsAfter(shareIndex(shareId))
+        && getAfter(shareIndex(shareId)).data.ownerId == request.auth.uid
+        && trip(getAfter(shareIndex(shareId)).data.tripId).ownerId
+            == request.auth.uid;
+    }
+
+    // Copia pública sanitizada. get abierto, list prohibido.
+    match /sharedItineraries/{shareId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if publicItineraryKeysOk()
+        && (isShareOwnerAfter(shareId) || isShareOwner(shareId));
+      allow delete: if isShareOwner(shareId);
+    }
+
+    // Índice privado: el documento público no expone ownerId ni tripId.
+    match /tripShares/{shareId} {
+      allow get: if signedIn()
+        && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list: if false;
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['tripId', 'ownerId', 'updatedAt'])
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.tripId is string
+        && trip(request.resource.data.tripId).ownerId == request.auth.uid;
+      allow delete: if signedIn()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/savedItineraries/{shareId} {
+      allow get, list, create, update, delete: if signedIn()
+        && request.auth.uid == userId;
     }
   }
 }

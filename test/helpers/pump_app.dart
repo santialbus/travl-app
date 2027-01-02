@@ -13,6 +13,7 @@ import 'package:travl/features/passport/presentation/providers/passport_provider
 import 'package:travl/features/trip/presentation/providers/trip_provider.dart';
 import 'package:travl/features/trip/presentation/providers/user_avatar_provider.dart';
 import 'package:travl/features/trip/presentation/providers/users_provider.dart';
+import 'package:travl/features/share/presentation/providers/share_provider.dart';
 
 import 'fakes.dart';
 import 'fixtures.dart';
@@ -21,15 +22,18 @@ List<Override> defaultOverrides({
   FakeAuthRepository? authRepository,
   FakeTripRepository? tripRepository,
   FakePlaceSearchService? placeSearchService,
+  FakeShareRepository? shareRepository,
   String languageCode = 'en',
 }) {
   final auth = authRepository ?? FakeAuthRepository(currentUser: testUser());
   final trips = tripRepository ?? FakeTripRepository();
   final places = placeSearchService ?? FakePlaceSearchService();
+  final shares = shareRepository ?? FakeShareRepository();
 
   return [
     authRepositoryProvider.overrideWithValue(auth),
     tripRepositoryProvider.overrideWithValue(trips),
+    shareRepositoryProvider.overrideWithValue(shares),
     currentUserProvider.overrideWith((ref) async => auth.currentUser),
     authStateProvider.overrideWith((ref) => Stream.value(auth.currentUser)),
     effectiveLanguageCodeProvider.overrideWith((ref) => languageCode),
@@ -92,6 +96,18 @@ Future<void> pumpApp(
         path: '/trip/:tripId',
         builder: (context, state) => Scaffold(
           body: Text('trip:${state.pathParameters['tripId']}'),
+        ),
+      ),
+      GoRoute(
+        path: '/trip/:tripId/share-preview',
+        builder: (context, state) => Scaffold(
+          body: Text('share-preview:${state.pathParameters['tripId']}'),
+        ),
+      ),
+      GoRoute(
+        path: '/share/:shareId',
+        builder: (context, state) => Scaffold(
+          body: Text('share:${state.pathParameters['shareId']}'),
         ),
       ),
       GoRoute(

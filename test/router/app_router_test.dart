@@ -37,8 +37,10 @@ void main() {
       RouteConstants.tripDashboard,
       RouteConstants.qrScanner,
       RouteConstants.notifications,
+      RouteConstants.shareItinerary,
+      RouteConstants.sharePreview,
     ]));
-    expect(router.configuration.routes.whereType<GoRoute>().length, 7);
+    expect(router.configuration.routes.whereType<GoRoute>().length, 9);
   });
 
   testWidgets('redirects signed-out users from private routes to auth',
@@ -187,6 +189,54 @@ void main() {
     );
   });
 
+  testWidgets('anonymous users can open a public share link', (tester) async {
+    final router = _authGuardRouter(
+      loggedIn: false,
+      initialLocation: '/share/abcdefghijklmnopqrstuv',
+    );
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pump();
+
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      '/share/abcdefghijklmnopqrstuv',
+    );
+    expect(find.text('share'), findsOneWidget);
+    expect(find.text('auth'), findsNothing);
+  });
+
+  testWidgets('anonymous users opening a trip are still sent to auth',
+      (tester) async {
+    final router = _authGuardRouter(
+      loggedIn: false,
+      initialLocation: '/trip/trip-42',
+    );
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pump();
+
+    expect(router.routeInformationProvider.value.uri.path, RouteConstants.auth);
+    expect(find.text('auth'), findsOneWidget);
+  });
+
+  testWidgets('signed-in users also stay on the public share view',
+      (tester) async {
+    final router = _authGuardRouter(
+      loggedIn: true,
+      initialLocation: '/share/abcdefghijklmnopqrstuv',
+    );
+
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pump();
+
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      '/share/abcdefghijklmnopqrstuv',
+    );
+    expect(find.text('share'), findsOneWidget);
+  });
+
   test('readOnly query parsing matches the production router rule', () {
     expect(
       Uri.parse('/trip/abc?readOnly=true').queryParameters['readOnly'] == 'true',
@@ -216,6 +266,9 @@ GoRouter _authGuardRouter({
       final location = state.matchedLocation;
       final isSplash = location == RouteConstants.splash;
       final isAuth = location == RouteConstants.auth;
+      final isPublicShare = location.startsWith('/share/');
+
+      if (isPublicShare) return null;
 
       if (!loggedIn) {
         if (isSplash || isAuth) return null;
@@ -240,6 +293,14 @@ GoRouter _authGuardRouter({
       GoRoute(
         path: RouteConstants.home,
         builder: (context, state) => const Scaffold(body: Text('home')),
+      ),
+      GoRoute(
+        path: '/share/:shareId',
+        builder: (context, state) => const Scaffold(body: Text('share')),
+      ),
+      GoRoute(
+        path: '/trip/:tripId',
+        builder: (context, state) => const Scaffold(body: Text('trip')),
       ),
     ],
   );

@@ -13,6 +13,9 @@ class FirebaseConstants {
   static const String filesCollection = 'files';
   static const String placesCollection = 'places';
   static const settlementsCollection = 'settlements';
+  static const String sharedItinerariesCollection = 'sharedItineraries';
+  static const String tripSharesCollection = 'tripShares';
+  static const String savedItinerariesCollection = 'savedItineraries';
 
   // Storage Paths
   static const String tripCoverImages = 'trip_covers';
@@ -45,6 +48,7 @@ class FirebaseConstants {
   static const String tripInviteCodeField = 'inviteCode';
   static const String tripCoverImageField = 'coverImage';
   static const String tripCreatedAtField = 'createdAt';
+  static const String tripShareIdField = 'shareId';
 
   // Fields - Activity
   static const String activityTripIdField = 'tripId';

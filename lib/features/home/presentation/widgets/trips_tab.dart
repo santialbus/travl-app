@@ -15,7 +15,10 @@ import '../../../../core/utils/date_utils.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../trip/presentation/providers/trip_provider.dart';
 import '../../../trip/domain/entities/trip_entity.dart';
+import '../../../share/domain/shared_itinerary.dart';
 import '../../../trip/presentation/widgets/edit_trip_bottom_sheet.dart';
+import '../../../share/presentation/providers/share_provider.dart';
+import '../../../share/presentation/widgets/saved_itineraries_section.dart';
 import '../../presentation/widgets/join_trip_dialog.dart';
 
 class TripsTab extends ConsumerWidget {
@@ -127,7 +130,11 @@ class TripsTab extends ConsumerWidget {
             ),
             tripsAsync.when(
               data: (trips) {
-                if (trips.isEmpty) {
+                final saved = ref
+                        .watch(savedItinerariesProvider(userId))
+                        .valueOrNull ??
+                    const [];
+                if (trips.isEmpty && saved.isEmpty) {
                   return SliverFillRemaining(
                     child: _EmptyTrips(
                       onCreateTrip: () =>
@@ -137,7 +144,11 @@ class TripsTab extends ConsumerWidget {
                   );
                 }
                 return SliverToBoxAdapter(
-                  child: _TripsList(trips: trips, userId: userId),
+                  child: _TripsList(
+                    trips: trips,
+                    userId: userId,
+                    saved: saved,
+                  ),
                 );
               },
               loading: () => const SliverFillRemaining(
@@ -177,8 +188,13 @@ class TripsTab extends ConsumerWidget {
 class _TripsList extends StatefulWidget {
   final List<TripEntity> trips;
   final String userId;
+  final List<SavedItinerary> saved;
 
-  const _TripsList({required this.trips, required this.userId});
+  const _TripsList({
+    required this.trips,
+    required this.userId,
+    this.saved = const [],
+  });
 
   @override
   State<_TripsList> createState() => _TripsListState();
@@ -248,6 +264,10 @@ class _TripsListState extends State<_TripsList> {
                 onDeleted: () => _removeTrip(trip.id),
               ),
             )),
+        if (widget.saved.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          SavedItinerariesSection(items: widget.saved),
+        ],
         if (archived.isNotEmpty) ...[
           const SizedBox(height: 8),
           _ArchivedSection(
@@ -285,6 +305,7 @@ class _ArchivedSectionState extends ConsumerState<_ArchivedSection> {
   @override
   Widget build(BuildContext context) {
     return Padding(
+      key: const Key('section-archived'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

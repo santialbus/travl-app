@@ -8,6 +8,9 @@ import '../../features/auth/presentation/pages/auth_page.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/splash/presentation/splash_page.dart';
+import '../../features/share/domain/share_link.dart';
+import '../../features/share/presentation/pages/public_share_page.dart';
+import '../../features/share/presentation/pages/share_preview_page.dart';
 import '../../features/trip/presentation/pages/create_trip_page.dart';
 import '../../features/trip/presentation/pages/qr_scanner_page.dart';
 import '../../features/trip/presentation/pages/trip_dashboard_page.dart';
@@ -28,6 +31,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       final location = state.matchedLocation;
       final isSplash = location == RouteConstants.splash;
       final isAuth = location == RouteConstants.auth;
+      final isPublicShare = location.startsWith('/share/');
+      final shareDeepLink = ShareLink.deepLinkPath(
+        matchedLocation: location,
+      );
 
       if (auth.isLoading && !auth.hasError) {
         return null;
@@ -37,6 +44,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       // /auth back to /home. A later successful sign-in emits a user again.
       final user = auth.hasError ? null : auth.valueOrNull;
       final isLoggedIn = user != null;
+
+      // Public itinerary links stay reachable with or without a session.
+      if (isPublicShare) {
+        return null;
+      }
+
+      // Hash deep links can land on splash; keep the shared itinerary.
+      if (isSplash && shareDeepLink != null) {
+        return shareDeepLink;
+      }
 
       if (!isLoggedIn) {
         if (isSplash || isAuth) return null;
@@ -82,6 +99,24 @@ final routerProvider = Provider<GoRouter>((ref) {
           final isReadOnly = state.uri.queryParameters['readOnly'] == 'true';
           return MaterialPage(
             child: TripDashboardPage(tripId: tripId, isReadOnly: isReadOnly),
+          );
+        },
+      ),
+      GoRoute(
+        path: RouteConstants.sharePreview,
+        pageBuilder: (context, state) {
+          final tripId = state.pathParameters['tripId']!;
+          return MaterialPage(
+            child: SharePreviewPage(tripId: tripId),
+          );
+        },
+      ),
+      GoRoute(
+        path: RouteConstants.shareItinerary,
+        pageBuilder: (context, state) {
+          final shareId = state.pathParameters['shareId']!;
+          return MaterialPage(
+            child: PublicSharePage(shareId: shareId),
           );
         },
       ),

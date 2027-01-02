@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/route_constants.dart';
 import '../../auth/presentation/providers/auth_provider.dart';
+import '../../share/domain/share_link.dart';
 import 'splash_timeline.dart';
 import 'widgets/splash_scene_painter.dart';
 import 'widgets/travl_logo_icon.dart';
@@ -79,6 +80,15 @@ class _SplashPageState extends ConsumerState<SplashPage>
     }
 
     if (!mounted) return;
+
+    final sharePath = ShareLink.deepLinkPath(
+      matchedLocation: GoRouterState.of(context).uri.path,
+    );
+    if (sharePath != null) {
+      context.go(sharePath);
+      return;
+    }
+
     context.go(isLoggedIn ? RouteConstants.home : RouteConstants.auth);
   }
 
