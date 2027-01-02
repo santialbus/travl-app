@@ -1089,6 +1089,27 @@ class AppStrings {
       'fr': 'Échec de la création du voyage',
       'ja': '旅行の作成に失敗しました'
     },
+    'trip_too_long': {
+      'en': 'A trip can last at most 365 days',
+      'es': 'Un viaje puede durar como máximo 365 días',
+      'de': 'Eine Reise darf höchstens 365 Tage dauern',
+      'fr': 'Un voyage peut durer au maximum 365 jours',
+      'ja': '旅行は最長365日までです'
+    },
+    'trip_batch_too_large': {
+      'en': 'This trip is too long to create in one step. Shorten the dates and try again.',
+      'es': 'Este viaje es demasiado largo para crearlo de una vez. Acorta las fechas e inténtalo de nuevo.',
+      'de': 'Diese Reise ist zu lang, um sie in einem Schritt zu erstellen. Kürzen Sie die Daten und versuchen Sie es erneut.',
+      'fr': 'Ce voyage est trop long pour être créé en une seule fois. Raccourcissez les dates et réessayez.',
+      'ja': 'この旅行は一度に作成するには長すぎます。日程を短くして再度お試しください。'
+    },
+    'trip_invite_code_failed': {
+      'en': 'Could not generate a unique invite code. Please try again.',
+      'es': 'No se pudo generar un código de invitación único. Inténtalo de nuevo.',
+      'de': 'Es konnte kein eindeutiger Einladungscode erzeugt werden. Bitte versuchen Sie es erneut.',
+      'fr': 'Impossible de générer un code d\'invitation unique. Veuillez réessayer.',
+      'ja': '一意の招待コードを生成できませんでした。もう一度お試しください。'
+    },
     'trip_name': {
       'en': 'Trip Name',
       'es': 'Nombre del viaje',

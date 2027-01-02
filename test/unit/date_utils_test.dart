@@ -9,6 +9,28 @@ void main() {
       expect(AppDateUtils.generateTripDays(day, day), hasLength(1));
     });
 
+    test('allows 365 inclusive days and rejects 366', () {
+      final start = DateTime(2026, 1, 1);
+      expect(
+        AppDateUtils.isTripLengthAllowed(
+          start,
+          start.add(const Duration(days: 364)),
+        ),
+        isTrue,
+      );
+      expect(
+        AppDateUtils.isTripLengthAllowed(
+          start,
+          start.add(const Duration(days: 365)),
+        ),
+        isFalse,
+      );
+      expect(
+        AppDateUtils.maxTripEndDate(start),
+        DateTime(2026, 12, 31),
+      );
+    });
+
     test('counts inclusive calendar days across a long range', () {
       final start = DateTime(2026, 1, 1);
       final end = DateTime(2026, 3, 1);
@@ -26,7 +48,8 @@ void main() {
       );
     });
 
-    test('keeps the same number of days across a DST spring-forward window', () {
+    test('keeps the same number of days across a DST spring-forward window',
+        () {
       // US DST started on 8 March 2026. daysBetween uses calendar dates, so
       // the inclusive length stays stable even if local Duration arithmetic
       // would skip an hour.

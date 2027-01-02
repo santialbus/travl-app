@@ -3,19 +3,24 @@ import 'package:uuid/uuid.dart';
 import '../models/trip_model.dart';
 import '../models/day_model.dart';
 import '../models/member_model.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/firebase_constants.dart';
 import '../../../../core/utils/invite_code_generator.dart';
-import '../../../../core/utils/date_utils.dart';
+import '../trip_create_batch.dart';
 
 class TripRemoteDataSource {
   final FirebaseFirestore _firestore;
   final Uuid _uuid;
+  final String Function() _generateInviteCode;
 
   TripRemoteDataSource({
     FirebaseFirestore? firestore,
     Uuid? uuid,
+    String Function()? generateInviteCode,
   })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _uuid = uuid ?? const Uuid();
+        _uuid = uuid ?? const Uuid(),
+        _generateInviteCode =
+            generateInviteCode ?? InviteCodeGenerator.generate;
 
   // Create trip
   Future<TripModel> createTrip({
@@ -27,69 +32,69 @@ class TripRemoteDataSource {
     required String ownerId,
   }) async {
     try {
-      final tripId = _uuid.v4();
-      final inviteCode = InviteCodeGenerator.generate();
+      TripCreateBatch.validateTripDates(startDate, endDate);
 
-      final trip = TripModel(
-        id: tripId,
-        name: name,
-        destination: destination,
-        countryCode: countryCode,
-        startDate: startDate,
-        endDate: endDate,
-        ownerId: ownerId,
-        members: [MemberModel.host(ownerId)],
-        inviteCode: inviteCode,
-        createdAt: DateTime.now(),
-      );
+      Object? lastError;
+      for (var attempt = 0;
+          attempt < AppConstants.inviteCodeCreateAttempts;
+          attempt++) {
+        final inviteCode = _generateInviteCode();
+        if (await _inviteCodeTaken(inviteCode)) {
+          continue;
+        }
 
-      // Save trip to Firestore
-      await _firestore
-          .collection(FirebaseConstants.tripsCollection)
-          .doc(tripId)
-          .set(trip.toFirestore());
+        final plan = buildTripCreatePlan(
+          uuid: _uuid,
+          inviteCode: inviteCode,
+          name: name,
+          destination: destination,
+          countryCode: countryCode,
+          startDate: startDate,
+          endDate: endDate,
+          ownerId: ownerId,
+        );
 
-      await _firestore.collection('inviteCodes').doc(inviteCode).set({
-        'tripId': tripId,
-      });
+        try {
+          await _commitCreatePlan(plan);
+          return plan.trip;
+        } catch (e) {
+          lastError = e;
+          // A concurrent create may have claimed the code between the
+          // existence check and the batch commit.
+          if (!await _inviteCodeTaken(inviteCode)) {
+            rethrow;
+          }
+        }
+      }
 
-      // Generate days
-      await _generateDaysForTrip(trip);
-
-      // Update user's tripsOwned
-      await _firestore
-          .collection(FirebaseConstants.usersCollection)
-          .doc(ownerId)
-          .update({
-        FirebaseConstants.userTripsOwnedField: FieldValue.arrayUnion([tripId]),
-      });
-
-      return trip;
+      throw lastError ??
+          const TripCreateException(TripCreateException.inviteCodeFailed);
+    } on TripCreateException {
+      rethrow;
     } catch (e) {
       throw Exception('Failed to create trip: $e');
     }
   }
 
-  // Generate days for trip
-  Future<void> _generateDaysForTrip(TripModel trip) async {
-    final days = AppDateUtils.generateTripDays(trip.startDate, trip.endDate);
+  Future<bool> _inviteCodeTaken(String code) async {
+    final doc = await _firestore
+        .collection(FirebaseConstants.inviteCodesCollection)
+        .doc(code)
+        .get();
+    return doc.exists;
+  }
 
+  Future<void> _commitCreatePlan(TripCreatePlan plan) async {
     final batch = _firestore.batch();
 
-    for (int i = 0; i < days.length; i++) {
-      final dayId = _uuid.v4();
-      final day = DayModel(
-        id: dayId,
-        tripId: trip.id,
-        date: days[i],
-        title: AppDateUtils.getDayTitle(i + 1),
-        dayNumber: i + 1,
-      );
-
-      final dayRef =
-          _firestore.collection(FirebaseConstants.daysCollection).doc(dayId);
-
-      batch.set(dayRef, day.toFirestore());
+    for (final write in plan.writes) {
+      final ref = _firestore.collection(write.collection).doc(write.docId);
+      switch (write.type) {
+        case TripCreateWriteType.set:
+          batch.set(ref, write.data);
+        case TripCreateWriteType.update:
+          batch.update(ref, write.data);
+      }
     }
 
     await batch.commit();
@@ -146,8 +151,10 @@ class TripRemoteDataSource {
   Future<TripModel> joinTripByCode(String inviteCode, String userId) async {
     try {
       final normalizedCode = InviteCodeGenerator.normalize(inviteCode);
-      final code =
-          await _firestore.collection('inviteCodes').doc(normalizedCode).get();
+      final code = await _firestore
+          .collection(FirebaseConstants.inviteCodesCollection)
+          .doc(normalizedCode)
+          .get();
       if (!code.exists) throw Exception('Invalid invite code');
 
       final tripRef = _firestore
@@ -284,7 +291,9 @@ class TripRemoteDataSource {
 
       final inviteCode = trip.inviteCode.trim();
       if (inviteCode.isNotEmpty) {
-        final inviteRef = _firestore.collection('inviteCodes').doc(inviteCode);
+        final inviteRef = _firestore
+            .collection(FirebaseConstants.inviteCodesCollection)
+            .doc(inviteCode);
         final inviteDoc = await inviteRef.get();
         if (inviteDoc.exists) {
           await inviteRef.delete();

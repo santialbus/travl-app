@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../constants/app_constants.dart';
+
 class AppDateUtils {
   AppDateUtils._();
 
@@ -54,6 +56,18 @@ class AppDateUtils {
     final startDate = dateOnly(start);
     final endDate = dateOnly(end);
     return endDate.difference(startDate).inDays + 1;
+  }
+
+  /// Last inclusive end date for a trip that starts on [start].
+  static DateTime maxTripEndDate(DateTime start) {
+    return dateOnly(start).add(
+      const Duration(days: AppConstants.maxTripDays - 1),
+    );
+  }
+
+  static bool isTripLengthAllowed(DateTime start, DateTime end) {
+    if (dateOnly(end).isBefore(dateOnly(start))) return false;
+    return daysBetween(start, end) <= AppConstants.maxTripDays;
   }
 
   /// Generate list of days for a trip
