@@ -70,7 +70,10 @@ class NicknameService {
   }) async {
     final existing = await store.currentNickname(uid);
     if (existing != null && Nickname.isValid(existing)) {
-      return Nickname.normalize(existing);
+      final owned = await store.getUsername(Nickname.normalize(existing));
+      if (owned != null && owned['uid'] == uid) {
+        return Nickname.normalize(existing);
+      }
     }
 
     final base = Nickname.sanitizeEmailPrefix(email);

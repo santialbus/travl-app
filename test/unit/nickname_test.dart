@@ -160,6 +160,32 @@ void main() {
       );
     });
 
+    test('ensureNickname is a no-op when the user already owns the nick',
+        () async {
+      await service.claim(uid: 'u1', email: 'ada@travl.app', nick: 'ada');
+      final writesAfterClaim = store.claimWrites;
+
+      final nick = await service.ensureNickname(
+        uid: 'u1',
+        email: 'ada@travl.app',
+      );
+
+      expect(nick, 'ada');
+      expect(store.claimWrites, writesAfterClaim);
+      expect(store.usernames['ada']?['uid'], 'u1');
+    });
+
+    test('claiming an already owned nick does not rewrite the username doc',
+        () async {
+      await service.claim(uid: 'u1', email: 'ada@travl.app', nick: 'ada');
+      store.claimWrites = 0;
+
+      await store.claim(uid: 'u1', email: 'ada@travl.app', nick: 'ada');
+
+      expect(store.usernames['ada'], {'uid': 'u1', 'email': 'ada@travl.app'});
+      expect(store.userNicks['u1'], 'ada');
+    });
+
     test('known nick login resolves to the stored email', () async {
       await service.claim(uid: 'u1', email: 'ada@travl.app', nick: 'ada');
       expect(await service.resolveLoginEmail('Ada'), 'ada@travl.app');

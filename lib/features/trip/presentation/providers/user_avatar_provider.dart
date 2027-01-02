@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:travl/features/auth/domain/entities/user_avatar.dart';
 import '../../../../core/constants/firebase_constants.dart';
+import '../../../../core/utils/firestore_errors.dart';
 
 UserAvatar? avatarFromProfileData(Map<String, dynamic>? data) {
   if (data == null) return null;
@@ -32,5 +33,8 @@ final userAvatarProvider =
       .map((doc) {
     if (!doc.exists) return null;
     return avatarFromProfileData(doc.data());
+  }).handleError((Object error) {
+    if (isPermissionDenied(error)) return;
+    throw error;
   });
 });
