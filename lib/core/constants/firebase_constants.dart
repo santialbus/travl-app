@@ -6,6 +6,7 @@ class FirebaseConstants {
   static const String publicProfilesCollection = 'publicProfiles';
   static const String usernamesCollection = 'usernames';
   static const String tripsCollection = 'trips';
+  static const String inviteCodesCollection = 'inviteCodes';
   static const String daysCollection = 'days';
   static const String activitiesCollection = 'activities';
   static const String expensesCollection = 'expenses';

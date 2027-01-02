@@ -15,6 +15,11 @@ class AppConstants {
   static const int maxActivityTitleLength = 100;
   static const int maxDescriptionLength = 500;
 
+  /// Inclusive calendar days. Keeps trip creation under Firestore's 500-write batch.
+  static const int maxTripDays = 365;
+  static const int maxFirestoreBatchWrites = 500;
+  static const int inviteCodeCreateAttempts = 5;
+
   // Date Format
   static const String dateFormat = 'MMM dd, yyyy';
   static const String timeFormat = 'HH:mm';

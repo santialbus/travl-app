@@ -58,19 +58,33 @@ class _CreateTripPageState extends ConsumerState<CreateTripPage> {
     if (picked != null) {
       setState(() {
         _startDate = picked;
-        if (_endDate != null && _endDate!.isBefore(picked)) {
+        if (_endDate != null &&
+            (_endDate!.isBefore(picked) ||
+                !AppDateUtils.isTripLengthAllowed(picked, _endDate!))) {
           _endDate = null;
         }
       });
     }
   }
 
+  DateTime _endDateLastDate() {
+    final horizon = DateTime.now().add(const Duration(days: 730));
+    if (_startDate == null) return horizon;
+    final maxEnd = AppDateUtils.maxTripEndDate(_startDate!);
+    return maxEnd.isBefore(horizon) ? maxEnd : horizon;
+  }
+
   Future<void> _selectEndDate() async {
+    final lastDate = _endDateLastDate();
+    final firstDate = _startDate ?? DateTime.now();
+    final initialDate = _endDate ?? _startDate ?? DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: _endDate ?? _startDate ?? DateTime.now(),
-      firstDate: _startDate ?? DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 730)),
+      initialDate: initialDate.isAfter(lastDate)
+          ? lastDate
+          : (initialDate.isBefore(firstDate) ? firstDate : initialDate),
+      firstDate: firstDate,
+      lastDate: lastDate,
       builder: (context, child) {
         final theme = Theme.of(context);
 
@@ -105,6 +119,16 @@ class _CreateTripPageState extends ConsumerState<CreateTripPage> {
       return;
     }
 
+    if (!AppDateUtils.isTripLengthAllowed(_startDate!, _endDate!)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.tr('trip_too_long')),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+
     final user = await ref.read(currentUserProvider.future);
     if (user == null) return;
 
@@ -125,10 +149,23 @@ class _CreateTripPageState extends ConsumerState<CreateTripPage> {
       final error = ref.read(tripControllerProvider).error;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error ?? context.tr('failed_create_trip')),
+          content: Text(_createTripErrorMessage(error)),
           backgroundColor: AppColors.error,
         ),
       );
+    }
+  }
+
+  String _createTripErrorMessage(String? error) {
+    switch (error) {
+      case 'trip_too_long':
+        return context.tr('trip_too_long');
+      case 'trip_batch_too_large':
+        return context.tr('trip_batch_too_large');
+      case 'trip_invite_code_failed':
+        return context.tr('trip_invite_code_failed');
+      default:
+        return error ?? context.tr('failed_create_trip');
     }
   }
 

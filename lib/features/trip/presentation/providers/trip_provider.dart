@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/datasources/trip_remote_datasource.dart';
 import '../../data/repositories/trip_repository_impl.dart';
+import '../../data/trip_create_batch.dart';
 import '../../domain/entities/trip_entity.dart';
 import '../../domain/repositories/trip_repository.dart';
 
@@ -87,6 +88,9 @@ class TripController extends StateNotifier<TripState> {
       );
       state = state.copyWith(isLoading: false, currentTrip: trip);
       return trip;
+    } on TripCreateException catch (e) {
+      state = state.copyWith(isLoading: false, error: e.code);
+      return null;
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
       return null;

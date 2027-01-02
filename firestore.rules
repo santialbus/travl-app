@@ -48,11 +48,28 @@ service cloud.firestore {
           && request.resource.data.nickname is string
         );
     }
+    function tripPath(tripId) {
+      return /databases/$(database)/documents/trips/$(tripId);
+    }
     function trip(tripId) {
-      return get(/databases/$(database)/documents/trips/$(tripId)).data;
+      return get(tripPath(tripId)).data;
+    }
+    function tripAfter(tripId) {
+      return getAfter(tripPath(tripId)).data;
     }
     function isMember(tripId) {
       return signedIn() && request.auth.uid in trip(tripId).memberIds;
+    }
+    // existsAfter/getAfter see a trip written in the same batch. exists()
+    // must guard get() so a missing current trip does not deny the rule
+    // before getAfter can run.
+    function isMemberAfter(tripId) {
+      return signedIn() && (
+        (exists(tripPath(tripId))
+          && request.auth.uid in trip(tripId).memberIds)
+        || (existsAfter(tripPath(tripId))
+          && request.auth.uid in tripAfter(tripId).memberIds)
+      );
     }
 
     function memberHasRole(members, uid, role, i) {
@@ -135,8 +152,11 @@ service cloud.firestore {
     match /inviteCodes/{code} {
       allow get: if signedIn();
       allow create: if signedIn()
-        && trip(request.resource.data.tripId).ownerId == request.auth.uid
-        && trip(request.resource.data.tripId).inviteCode == code;
+        && request.resource.data.keys().hasOnly(['tripId'])
+        && request.resource.data.tripId is string
+        && existsAfter(tripPath(request.resource.data.tripId))
+        && tripAfter(request.resource.data.tripId).ownerId == request.auth.uid
+        && tripAfter(request.resource.data.tripId).inviteCode == code;
       // Missing invite-code docs have a null resource; allow the no-op delete
       // so trip deletion still succeeds for legacy trips.
       allow delete: if signedIn() && (
@@ -227,7 +247,7 @@ service cloud.firestore {
 
     match /days/{docId} {
       allow read, delete: if isMember(resource.data.tripId);
-      allow create: if isMember(request.resource.data.tripId);
+      allow create: if isMemberAfter(request.resource.data.tripId);
       allow update: if isMember(resource.data.tripId)
         && request.resource.data.tripId == resource.data.tripId;
     }
