@@ -3,6 +3,8 @@ class FirebaseConstants {
 
   // Collections
   static const String usersCollection = 'users';
+  static const String publicProfilesCollection = 'publicProfiles';
+  static const String usernamesCollection = 'usernames';
   static const String tripsCollection = 'trips';
   static const String daysCollection = 'days';
   static const String activitiesCollection = 'activities';
@@ -21,6 +23,7 @@ class FirebaseConstants {
   // Fields - User
   static const String userIdField = 'id';
   static const String userNameField = 'name';
+  static const String userNicknameField = 'nickname';
   static const String userEmailField = 'email';
   static const String userPhotoUrlField = 'photoUrl';
   static const String userTripsOwnedField = 'tripsOwned';

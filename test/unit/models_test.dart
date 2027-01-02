@@ -347,9 +347,19 @@ void main() {
 
       expect(user.name, '');
       expect(user.email, '');
+      expect(user.nickname, isNull);
       expect(user.preferredCurrency, 'EUR');
       expect(user.tripsOwned, isEmpty);
       expect(user.avatar, isNull);
+    });
+
+    test('does not throw when createdAt is missing on a stub profile', () {
+      final user = UserModel.fromMap({
+        FirebaseConstants.userNicknameField: 'ada',
+      }, id: 'user-1');
+
+      expect(user.nickname, 'ada');
+      expect(user.createdAt, isNotNull);
     });
 
     test('parses avatar maps and unknown styles', () {

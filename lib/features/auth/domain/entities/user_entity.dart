@@ -3,6 +3,7 @@ import 'user_avatar.dart';
 class UserEntity {
   final String id;
   final String name;
+  final String? nickname;
   final String email;
   final String? photoUrl;
   final UserAvatar? avatar;
@@ -14,6 +15,7 @@ class UserEntity {
   const UserEntity({
     required this.id,
     required this.name,
+    this.nickname,
     required this.email,
     this.photoUrl,
     required this.avatar,

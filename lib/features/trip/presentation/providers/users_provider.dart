@@ -18,3 +18,20 @@ final userNameProvider =
     return 'Unknown';
   }
 });
+
+final userNicknameProvider =
+    FutureProvider.family<String?, String>((ref, userId) async {
+  try {
+    final doc = await FirebaseFirestore.instance
+        .collection('publicProfiles')
+        .doc(userId)
+        .get();
+
+    if (!doc.exists) return null;
+    final nick = doc.data()?[FirebaseConstants.userNicknameField];
+    if (nick is String && nick.isNotEmpty) return nick;
+    return null;
+  } catch (e) {
+    return null;
+  }
+});

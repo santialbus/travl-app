@@ -29,11 +29,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isSplash = location == RouteConstants.splash;
       final isAuth = location == RouteConstants.auth;
 
-      if (auth.isLoading) {
+      if (auth.isLoading && !auth.hasError) {
         return null;
       }
 
-      final user = auth.valueOrNull;
+      // Stale permission-denied must not keep the previous user and bounce
+      // /auth back to /home. A later successful sign-in emits a user again.
+      final user = auth.hasError ? null : auth.valueOrNull;
       final isLoggedIn = user != null;
 
       if (!isLoggedIn) {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/localization/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/nickname.dart';
 import '../../../../core/utils/validators.dart';
 import '../providers/auth_provider.dart';
 
@@ -39,16 +40,26 @@ class _PasswordResetDialogState extends ConsumerState<PasswordResetDialog> {
   }
 
   Future<void> _sendResetEmail() async {
-    final email = _emailController.text.trim();
+    final identifier = LoginIdentifier.parse(_emailController.text);
 
-    final emailError = Validators.email(
-      email,
-      requiredMessage: context.tr('auth_email_required'),
-      invalidMessage: context.tr('auth_reset_email_invalid'),
-    );
+    if (identifier.value.isEmpty) {
+      _showError(context.tr('auth_login_required'));
+      return;
+    }
 
-    if (emailError != null) {
-      _showError(emailError);
+    if (identifier.isEmail) {
+      final emailError = Validators.email(
+        identifier.value,
+        requiredMessage: context.tr('auth_email_required'),
+        invalidMessage: context.tr('auth_reset_email_invalid'),
+      );
+
+      if (emailError != null) {
+        _showError(emailError);
+        return;
+      }
+    } else if (!Nickname.isValid(identifier.value)) {
+      _showError(context.tr('nickname_invalid_chars'));
       return;
     }
 
@@ -56,7 +67,7 @@ class _PasswordResetDialogState extends ConsumerState<PasswordResetDialog> {
 
     final success = await ref
         .read(authControllerProvider.notifier)
-        .sendPasswordResetEmail(email);
+        .sendPasswordResetEmail(_emailController.text.trim());
 
     if (!mounted) return;
 
@@ -135,12 +146,12 @@ class _PasswordResetDialogState extends ConsumerState<PasswordResetDialog> {
               TextField(
                 controller: _emailController,
                 enabled: !_isLoading,
-                keyboardType: TextInputType.emailAddress,
+                keyboardType: TextInputType.text,
                 textInputAction: TextInputAction.done,
                 autocorrect: false,
                 style: TextStyle(color: onSurface),
                 decoration: InputDecoration(
-                  labelText: context.tr('email'),
+                  labelText: context.tr('email_or_nickname'),
                   prefixIcon: const Icon(Icons.email_outlined),
                 ),
                 onSubmitted: (_) {

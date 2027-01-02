@@ -46,3 +46,6 @@ app.*.map.json
 
 tool/node_modules/
 tool/package*.json
+test/firestore/node_modules/
+firestore-debug.log
+ui-debug.log

@@ -3,6 +3,51 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
+
+    function nicknamePatternOk(nick) {
+      return nick is string
+        && nick.matches('^[a-z0-9_][a-z0-9_.]{1,18}[a-z0-9_]$')
+        && !nick.matches('.*\\.\\..*');
+    }
+
+    function reservedNick(nick) {
+      return nick in [
+        'admin', 'administrator', 'travl', 'support', 'help', 'helpdesk',
+        'root', 'system', 'official', 'moderator', 'mod', 'staff', 'team',
+        'security', 'abuse', 'null', 'undefined', 'me', 'you', 'user',
+        'users', 'nickname', 'usernames', 'api', 'www', 'mail'
+      ];
+    }
+
+    function validNickId(nick) {
+      return nicknamePatternOk(nick) && !reservedNick(nick);
+    }
+
+    function usernameDoc(nick) {
+      return /databases/$(database)/documents/usernames/$(nick);
+    }
+
+    function userDoc(userId) {
+      return /databases/$(database)/documents/users/$(userId);
+    }
+
+    function claimedNicknameMatches(userId) {
+      return !('nickname' in request.resource.data)
+        || (
+          validNickId(request.resource.data.nickname)
+          && existsAfter(usernameDoc(request.resource.data.nickname))
+          && getAfter(usernameDoc(request.resource.data.nickname)).data.uid
+              == userId
+        );
+    }
+
+    function nicknameKeptIfPresent() {
+      return !('nickname' in resource.data)
+        || (
+          'nickname' in request.resource.data
+          && request.resource.data.nickname is string
+        );
+    }
     function trip(tripId) {
       return get(/databases/$(database)/documents/trips/$(tripId)).data;
     }
@@ -51,14 +96,40 @@ service cloud.firestore {
 
     // Privado: email y preferencias
     match /users/{userId} {
-      allow read, write: if signedIn() && request.auth.uid == userId;
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn() && request.auth.uid == userId
+        && claimedNicknameMatches(userId);
+      allow update: if signedIn() && request.auth.uid == userId
+        && claimedNicknameMatches(userId)
+        && nicknameKeptIfPresent();
+      allow delete: if signedIn() && request.auth.uid == userId;
     }
 
-    // Público entre usuarios: nombre y avatar. Sin listados.
+    // Público entre usuarios: nombre, avatar y nickname. Sin listados.
     match /publicProfiles/{userId} {
       allow get: if signedIn();
       allow create, update: if signedIn() && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['name', 'avatar']);
+        && request.resource.data.keys().hasOnly(['name', 'avatar', 'nickname']);
+    }
+
+    // Login por nick: get público, nunca list. El id es el nick en minúsculas.
+    match /usernames/{nick} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn()
+        && validNickId(nick)
+        && request.resource.data.keys().hasOnly(['uid', 'email'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && existsAfter(userDoc(request.auth.uid))
+        && getAfter(userDoc(request.auth.uid)).data.nickname == nick;
+      allow update: if false;
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && (
+          !existsAfter(userDoc(request.auth.uid))
+          || getAfter(userDoc(request.auth.uid)).data.get('nickname', '') != nick
+        );
     }
 
     match /inviteCodes/{code} {

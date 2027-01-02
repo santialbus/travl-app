@@ -20,7 +20,7 @@ void main() {
     await tester.tap(find.text(AppStrings.get('sign_in', 'en')));
     await tester.pump();
 
-    expect(find.text(AppStrings.get('auth_email_required', 'en')), findsOneWidget);
+    expect(find.text(AppStrings.get('auth_login_required', 'en')), findsOneWidget);
   });
 
   testWidgets('login shows invalid email error', (tester) async {
@@ -30,7 +30,7 @@ void main() {
       overrides: defaultOverrides(authRepository: FakeAuthRepository()),
     );
 
-    await tester.enterText(find.byType(TextFormField).at(0), 'not-an-email');
+    await tester.enterText(find.byType(TextFormField).at(0), 'not-an-email@');
     await tester.enterText(find.byType(TextFormField).at(1), 'secret');
     await tester.tap(find.text(AppStrings.get('sign_in', 'en')));
     await tester.pump();

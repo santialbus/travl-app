@@ -17,7 +17,12 @@ abstract class AuthRepository {
     required String email,
     required String password,
     required String name,
+    required String nickname,
   });
+
+  Future<bool> isNicknameAvailable(String nick, {String? currentUid});
+
+  Future<UserEntity> updateNickname(String nickname);
 
   // Sign out
   Future<void> signOut();

@@ -7,6 +7,7 @@ class UserModel extends UserEntity {
   const UserModel({
     required super.id,
     required super.name,
+    super.nickname,
     required super.email,
     super.photoUrl,
     super.avatar,
@@ -20,11 +21,13 @@ class UserModel extends UserEntity {
     required String uid,
     required String name,
     required String email,
+    String? nickname,
     String? photoUrl,
   }) {
     return UserModel(
       id: uid,
       name: name,
+      nickname: nickname,
       email: email,
       photoUrl: photoUrl,
       avatar: null,
@@ -35,8 +38,31 @@ class UserModel extends UserEntity {
     );
   }
 
+  /// A nickname claim can briefly merge `{nickname}` onto `users/{uid}`
+  /// before the full profile exists. Those stubs are not signed-in users.
+  static bool isCompleteAuthProfile(Map<String, dynamic>? data) {
+    if (data == null) return false;
+    final email = data[FirebaseConstants.userEmailField];
+    return email is String && email.isNotEmpty;
+  }
+
+  static Map<String, dynamic>? dataFromSnapshot(DocumentSnapshot doc) {
+    if (!doc.exists) return null;
+    final raw = doc.data();
+    if (raw is Map<String, dynamic>) return raw;
+    if (raw is Map) return Map<String, dynamic>.from(raw);
+    return null;
+  }
+
+  /// Returns null when the snapshot is missing or still a nickname stub.
+  static UserModel? tryFromAuthSnapshot(DocumentSnapshot doc) {
+    final data = dataFromSnapshot(doc);
+    if (!isCompleteAuthProfile(data)) return null;
+    return UserModel.fromMap(data!, id: doc.id);
+  }
+
   factory UserModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = dataFromSnapshot(doc) ?? <String, dynamic>{};
     return UserModel.fromMap(data, id: doc.id);
   }
 
@@ -47,6 +73,7 @@ class UserModel extends UserEntity {
     return UserModel(
       id: userId,
       name: data[FirebaseConstants.userNameField] ?? '',
+      nickname: data[FirebaseConstants.userNicknameField] as String?,
       email: data[FirebaseConstants.userEmailField] ?? '',
       photoUrl: data[FirebaseConstants.userPhotoUrlField],
       avatar: avatarData == null
@@ -64,7 +91,8 @@ class UserModel extends UserEntity {
           List<String>.from(data[FirebaseConstants.userTripsOwnedField] ?? []),
       tripsJoined:
           List<String>.from(data[FirebaseConstants.userTripsJoinedField] ?? []),
-      createdAt: _asDateTime(data[FirebaseConstants.userCreatedAtField])!,
+      createdAt:
+          _asDateTime(data[FirebaseConstants.userCreatedAtField]) ?? DateTime.now(),
       preferredCurrency:
           data[FirebaseConstants.userPreferredCurrencyField] ?? 'EUR',
     );
@@ -76,6 +104,8 @@ class UserModel extends UserEntity {
     return {
       FirebaseConstants.userIdField: id,
       FirebaseConstants.userNameField: name,
+      if (nickname != null && nickname!.isNotEmpty)
+        FirebaseConstants.userNicknameField: nickname,
       FirebaseConstants.userEmailField: email,
       FirebaseConstants.userPhotoUrlField: photoUrl,
       FirebaseConstants.userAvatarField: avatar == null
@@ -95,6 +125,7 @@ class UserModel extends UserEntity {
   UserModel copyWith({
     String? id,
     String? name,
+    String? nickname,
     String? email,
     String? photoUrl,
     UserAvatar? avatar,
@@ -106,6 +137,7 @@ class UserModel extends UserEntity {
     return UserModel(
       id: id ?? this.id,
       name: name ?? this.name,
+      nickname: nickname ?? this.nickname,
       email: email ?? this.email,
       photoUrl: photoUrl ?? this.photoUrl,
       avatar: avatar ?? this.avatar,
