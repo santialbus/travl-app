@@ -68,6 +68,20 @@ class NicknameRemoteDataSource implements NicknameStore {
         if (owner != uid) {
           throw NicknameTakenException(nick);
         }
+        // Already owned: never rewrite usernames/{nick} (updates are denied).
+        if (existingNick != nick) {
+          tx.set(
+            userRef,
+            {FirebaseConstants.userNicknameField: nick},
+            SetOptions(merge: true),
+          );
+          tx.set(
+            profileRef,
+            {FirebaseConstants.userNicknameField: nick},
+            SetOptions(merge: true),
+          );
+        }
+        return;
       }
 
       if (oldRef != null) {

@@ -4,6 +4,7 @@ class MemoryNicknameStore implements NicknameStore {
   final Map<String, Map<String, dynamic>> usernames = {};
   final Map<String, String?> userNicks = {};
   final Map<String, String?> profileNicks = {};
+  int claimWrites = 0;
 
   @override
   Future<Map<String, dynamic>?> getUsername(String nick) async {
@@ -32,6 +33,12 @@ class MemoryNicknameStore implements NicknameStore {
     if (existing != null && existing['uid'] != uid) {
       throw NicknameTakenException(nick);
     }
+    if (existing != null && existing['uid'] == uid) {
+      userNicks[uid] = nick;
+      profileNicks[uid] = nick;
+      claimWrites++;
+      return;
+    }
 
     if (previousNick != null && previousNick != nick) {
       final previous = usernames[previousNick];
@@ -44,5 +51,6 @@ class MemoryNicknameStore implements NicknameStore {
     usernames[nick] = {'uid': uid, 'email': email};
     userNicks[uid] = nick;
     profileNicks[uid] = nick;
+    claimWrites++;
   }
 }

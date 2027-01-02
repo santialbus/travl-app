@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:travl/features/auth/domain/entities/user_avatar.dart';
+import '../../../../core/utils/firestore_errors.dart';
 import '../../../../core/utils/nickname.dart';
 import '../../domain/nickname_service.dart';
 import '../../domain/nickname_store.dart';
@@ -233,24 +236,71 @@ class AuthRemoteDataSource {
 
   // Auth state changes stream. Listen to the user doc so sign-up navigation
   // and nickname edits show up without requiring a fresh login.
+  // The outer stream must survive sign-out: Firestore denies the users/{uid}
+  // snapshot once auth is cleared, and that error must not kill later sign-ins.
   Stream<UserModel?> authStateChanges() {
-    return _firebaseAuth.authStateChanges().asyncExpand((firebaseUser) {
-      if (firebaseUser == null) {
-        return Stream<UserModel?>.value(null);
-      }
+    late final StreamController<UserModel?> controller;
+    StreamSubscription<User?>? authSub;
+    StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? profileSub;
 
-      return _firestore
-          .collection(FirebaseConstants.usersCollection)
-          .doc(firebaseUser.uid)
-          .snapshots()
-          .asyncMap((userDoc) async {
-        // Wait out missing docs and nickname-only stubs created by a claim
-        // that raced ahead of the full profile write.
-        final user = UserModel.tryFromAuthSnapshot(userDoc);
-        if (user == null) return null;
-        return _withEnsuredNickname(user, firebaseUser);
-      });
-    });
+    Future<void> stopProfile() async {
+      await profileSub?.cancel();
+      profileSub = null;
+    }
+
+    controller = StreamController<UserModel?>(
+      onListen: () {
+        authSub = _firebaseAuth.authStateChanges().listen((firebaseUser) async {
+          await stopProfile();
+          if (firebaseUser == null) {
+            if (!controller.isClosed) controller.add(null);
+            return;
+          }
+
+          profileSub = _firestore
+              .collection(FirebaseConstants.usersCollection)
+              .doc(firebaseUser.uid)
+              .snapshots()
+              .listen(
+            (userDoc) async {
+              try {
+                final user = UserModel.tryFromAuthSnapshot(userDoc);
+                if (user == null) {
+                  if (!controller.isClosed) controller.add(null);
+                  return;
+                }
+                final ensured = await _withEnsuredNickname(user, firebaseUser);
+                if (!controller.isClosed) controller.add(ensured);
+              } catch (error, stackTrace) {
+                if (isPermissionDenied(error) &&
+                    _firebaseAuth.currentUser == null) {
+                  if (!controller.isClosed) controller.add(null);
+                  return;
+                }
+                if (!controller.isClosed) {
+                  controller.addError(error, stackTrace);
+                }
+              }
+            },
+            onError: (Object error, StackTrace stackTrace) {
+              if (isPermissionDenied(error)) {
+                if (!controller.isClosed) controller.add(null);
+                return;
+              }
+              if (!controller.isClosed) {
+                controller.addError(error, stackTrace);
+              }
+            },
+          );
+        });
+      },
+      onCancel: () async {
+        await stopProfile();
+        await authSub?.cancel();
+      },
+    );
+
+    return controller.stream;
   }
 
   /// Lo único que ven otros usuarios: nombre, avatar y nickname.
