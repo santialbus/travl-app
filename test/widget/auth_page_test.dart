@@ -1,6 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:travl/core/localization/app_strings.dart';
+import 'package:travl/features/auth/domain/google_auth.dart';
 import 'package:travl/features/auth/presentation/pages/auth_page.dart';
 
 import '../helpers/fakes.dart';
@@ -87,5 +89,75 @@ void main() {
 
     expect(auth.signInCalls, 1);
     expect(find.text('home'), findsOneWidget);
+  });
+
+  testWidgets('Google cancel does not show an error snackbar', (tester) async {
+    final auth = FakeAuthRepository()
+      ..nextGoogleError = const GoogleSignInCancelledException();
+
+    await pumpApp(
+      tester,
+      const AuthPage(),
+      overrides: defaultOverrides(authRepository: auth),
+    );
+
+    await tester.tap(find.text(AppStrings.get('continue_with_google', 'en')));
+    await tester.pumpAndSettle();
+
+    expect(auth.googleSignInCalls, 1);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.text(AppStrings.get('auth_error_generic', 'en')), findsNothing);
+  });
+
+  testWidgets('popup cancel codes do not show a snackbar', (tester) async {
+    for (final code in [
+      'popup-closed-by-user',
+      'cancelled-popup-request',
+      'web-context-cancelled',
+    ]) {
+      final auth = FakeAuthRepository()
+        ..nextGoogleError = FirebaseAuthException(code: code);
+
+      await pumpApp(
+        tester,
+        const AuthPage(),
+        overrides: defaultOverrides(authRepository: auth),
+      );
+
+      await tester.tap(find.text(AppStrings.get('continue_with_google', 'en')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing, reason: code);
+      expect(
+        find.text(AppStrings.get('auth_error_generic', 'en')),
+        findsNothing,
+        reason: code,
+      );
+    }
+  });
+
+  testWidgets('account-exists asks for the password instead of a generic error',
+      (tester) async {
+    final auth = FakeAuthRepository()
+      ..nextGoogleError = AccountLinkRequiredException(
+        email: 'ada@travl.app',
+        credential: GoogleAuthProvider.credential(
+          idToken: 'google-id-token',
+          accessToken: 'google-access-token',
+        ),
+      );
+
+    await pumpApp(
+      tester,
+      const AuthPage(),
+      overrides: defaultOverrides(authRepository: auth),
+    );
+
+    await tester.tap(find.text(AppStrings.get('continue_with_google', 'en')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.get('auth_link_google_title', 'en')), findsOneWidget);
+    expect(find.text(AppStrings.get('auth_error_generic', 'en')), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
   });
 }

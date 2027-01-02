@@ -6,8 +6,10 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:travl/features/auth/domain/entities/user_avatar.dart';
 import '../../../../core/utils/firestore_errors.dart';
 import '../../../../core/utils/nickname.dart';
+import '../../domain/google_auth.dart';
 import '../../domain/nickname_service.dart';
 import '../../domain/nickname_store.dart';
+import '../google_auth_client.dart';
 import '../models/user_model.dart';
 import '../../../../core/constants/firebase_constants.dart';
 import 'nickname_remote_datasource.dart';
@@ -15,17 +17,23 @@ import 'nickname_remote_datasource.dart';
 class AuthRemoteDataSource {
   final FirebaseAuth _firebaseAuth;
   final FirebaseFirestore _firestore;
-  final GoogleSignIn _googleSignIn;
+  final GoogleAuthClient _googleAuthClient;
   final NicknameService _nicknames;
+  AccountLinkRequiredException? _pendingGoogleLink;
 
   AuthRemoteDataSource({
     FirebaseAuth? firebaseAuth,
     FirebaseFirestore? firestore,
     GoogleSignIn? googleSignIn,
+    GoogleAuthClient? googleAuthClient,
     NicknameService? nicknameService,
   })  : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
         _firestore = firestore ?? FirebaseFirestore.instance,
-        _googleSignIn = googleSignIn ?? GoogleSignIn(),
+        _googleAuthClient = googleAuthClient ??
+            FirebaseGoogleAuthClient(
+              auth: firebaseAuth ?? FirebaseAuth.instance,
+              googleSignIn: googleSignIn,
+            ),
         _nicknames = nicknameService ??
             NicknameService(
               NicknameRemoteDataSource(
@@ -48,49 +56,59 @@ class AuthRemoteDataSource {
     final user = UserModel.tryFromAuthSnapshot(userDoc);
     if (user == null) return null;
 
-    return _withEnsuredNickname(user, firebaseUser);
+    return _withEnsuredNickname(user, email: firebaseUser.email);
   }
 
   // Sign in with Google
   Future<UserModel> signInWithGoogle() async {
     try {
-      // Trigger Google Sign In flow
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-
-      if (googleUser == null) {
-        throw Exception('Google Sign In cancelled');
-      }
-
-      // Obtain auth details
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
-
-      // Create credential
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      // Sign in to Firebase
-      final userCredential =
-          await _firebaseAuth.signInWithCredential(credential);
-      final firebaseUser = userCredential.user!;
-
-      // Create user model
-      final userModel = UserModel.fromFirebaseUser(
-        uid: firebaseUser.uid,
-        name: firebaseUser.displayName ?? 'User',
-        email: firebaseUser.email!,
-        photoUrl: firebaseUser.photoURL,
-      );
-
-      // Save to Firestore (if new user)
-      await _saveUserToFirestore(userModel);
-
-      return await _withEnsuredNickname(userModel, firebaseUser);
-    } catch (e) {
-      throw Exception('Google Sign In failed: $e');
+      final signedIn = await _googleAuthClient.signIn();
+      return await _completeFederatedUser(signedIn);
+    } on AccountLinkRequiredException catch (e) {
+      _pendingGoogleLink = e;
+      rethrow;
     }
+  }
+
+  /// Completes a Google redirect started on web (iOS standalone PWA fallback).
+  Future<UserModel?> completeGoogleRedirectSignIn() async {
+    try {
+      final signedIn = await _googleAuthClient.completeRedirectSignIn();
+      if (signedIn == null) return null;
+      return await _completeFederatedUser(signedIn);
+    } on AccountLinkRequiredException catch (e) {
+      _pendingGoogleLink = e;
+      rethrow;
+    }
+  }
+
+  Future<UserModel> linkGoogleAccountWithPassword(String password) async {
+    final pending = _pendingGoogleLink;
+    if (pending == null) {
+      throw FirebaseAuthException(
+        code: 'no-pending-google-credential',
+        message: 'No Google credential is waiting to be linked.',
+      );
+    }
+
+    final signedIn = await _googleAuthClient.linkPendingGoogleCredential(
+      email: pending.email,
+      password: password,
+    );
+    _pendingGoogleLink = null;
+    return await _completeFederatedUser(signedIn);
+  }
+
+  Future<UserModel> _completeFederatedUser(FederatedAuthUser signedIn) async {
+    final userModel = UserModel.fromFirebaseUser(
+      uid: signedIn.uid,
+      name: signedIn.name,
+      email: signedIn.email,
+      photoUrl: signedIn.photoUrl,
+    );
+
+    await _saveUserToFirestore(userModel);
+    return await _withEnsuredNickname(userModel, email: signedIn.email);
   }
 
   // Sign in with email/password or nickname/password
@@ -123,10 +141,10 @@ class AuthRemoteDataSource {
         );
 
         await _saveUserToFirestore(userModel);
-        return await _withEnsuredNickname(userModel, firebaseUser);
+        return await _withEnsuredNickname(userModel, email: firebaseUser.email);
       }
 
-      return await _withEnsuredNickname(existing, firebaseUser);
+      return await _withEnsuredNickname(existing, email: firebaseUser.email);
     } on FirebaseAuthException {
       rethrow;
     } on UnknownNicknameException {
@@ -228,10 +246,9 @@ class AuthRemoteDataSource {
 
   // Sign out
   Future<void> signOut() async {
-    await Future.wait([
-      _firebaseAuth.signOut(),
-      _googleSignIn.signOut(),
-    ]);
+    _pendingGoogleLink = null;
+    await _firebaseAuth.signOut();
+    await _googleAuthClient.signOut();
   }
 
   // Auth state changes stream. Listen to the user doc so sign-up navigation
@@ -269,7 +286,10 @@ class AuthRemoteDataSource {
                   if (!controller.isClosed) controller.add(null);
                   return;
                 }
-                final ensured = await _withEnsuredNickname(user, firebaseUser);
+                final ensured = await _withEnsuredNickname(
+                  user,
+                  email: firebaseUser.email,
+                );
                 if (!controller.isClosed) controller.add(ensured);
               } catch (error, stackTrace) {
                 if (isPermissionDenied(error) &&
@@ -334,20 +354,20 @@ class AuthRemoteDataSource {
   }
 
   Future<UserModel> _withEnsuredNickname(
-    UserModel user,
-    User firebaseUser,
-  ) async {
+    UserModel user, {
+    String? email,
+  }) async {
     if (user.nickname != null && Nickname.isValid(user.nickname)) {
       return user.copyWith(nickname: Nickname.normalize(user.nickname));
     }
 
-    final email = firebaseUser.email ?? user.email;
-    if (email.isEmpty || user.email.isEmpty) return user;
+    final resolvedEmail = email ?? user.email;
+    if (resolvedEmail.isEmpty || user.email.isEmpty) return user;
 
     try {
       final nick = await _nicknames.ensureNickname(
         uid: user.id,
-        email: email,
+        email: resolvedEmail,
       );
       return user.copyWith(nickname: nick);
     } catch (_) {

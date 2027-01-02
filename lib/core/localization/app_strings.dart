@@ -2044,12 +2044,74 @@ class AppStrings {
       'ja': 'メール、ニックネーム、またはパスワードが正しくありません。',
     },
 
+    'auth_error_invalid_credentials_or_google': {
+      'en':
+          'Incorrect email, nickname, or password. If you created this account with Google, continue with Google.',
+      'es':
+          'El correo, el apodo o la contraseña no son correctos. Si creaste esta cuenta con Google, continúa con Google.',
+      'de':
+          'E-Mail, Nickname oder Passwort falsch. Wenn du dieses Konto mit Google erstellt hast, fahre mit Google fort.',
+      'fr':
+          'E-mail, pseudo ou mot de passe incorrect. Si vous avez créé ce compte avec Google, continuez avec Google.',
+      'ja': 'メール、ニックネーム、またはパスワードが正しくありません。Googleで作成したアカウントの場合は、Googleで続けてください。',
+    },
+
     'auth_error_email_in_use': {
       'en': 'This email is already registered.',
       'es': 'Este correo electrónico ya está registrado.',
       'de': 'Diese E-Mail-Adresse ist bereits registriert.',
       'fr': 'Cette adresse e-mail est déjà utilisée.',
       'ja': 'このメールアドレスは既に登録されています。',
+    },
+
+    'auth_error_email_in_use_use_google': {
+      'en':
+          'This email is already registered. Sign in with your password, or continue with Google if you used Google.',
+      'es':
+          'Este correo electrónico ya está registrado. Inicia sesión con tu contraseña o continúa con Google si usaste Google.',
+      'de':
+          'Diese E-Mail-Adresse ist bereits registriert. Melde dich mit deinem Passwort an oder fahre mit Google fort, falls du Google verwendet hast.',
+      'fr':
+          'Cette adresse e-mail est déjà utilisée. Connectez-vous avec votre mot de passe, ou continuez avec Google si vous avez utilisé Google.',
+      'ja': 'このメールアドレスは既に登録されています。パスワードでログインするか、Googleを使った場合はGoogleで続けてください。',
+    },
+
+    'auth_error_use_google': {
+      'en': 'This account uses Google. Continue with Google to sign in.',
+      'es': 'Esta cuenta usa Google. Continúa con Google para iniciar sesión.',
+      'de':
+          'Dieses Konto verwendet Google. Fahre mit Google fort, um dich anzumelden.',
+      'fr':
+          'Ce compte utilise Google. Continuez avec Google pour vous connecter.',
+      'ja': 'このアカウントはGoogleを使用しています。ログインするにはGoogleで続けてください。',
+    },
+
+    'auth_link_google_title': {
+      'en': 'Confirm your password',
+      'es': 'Confirma tu contraseña',
+      'de': 'Passwort bestätigen',
+      'fr': 'Confirmez votre mot de passe',
+      'ja': 'パスワードを確認',
+    },
+
+    'auth_link_google_body': {
+      'en':
+          'An account already exists for {email}. Enter that account’s password to link Google and continue.',
+      'es':
+          'Ya existe una cuenta para {email}. Introduce la contraseña de esa cuenta para vincular Google y continuar.',
+      'de':
+          'Für {email} existiert bereits ein Konto. Gib das Passwort dieses Kontos ein, um Google zu verknüpfen und fortzufahren.',
+      'fr':
+          'Un compte existe déjà pour {email}. Saisissez le mot de passe de ce compte pour lier Google et continuer.',
+      'ja': '{email} のアカウントは既に存在します。Googleを連携して続けるには、そのアカウントのパスワードを入力してください。',
+    },
+
+    'auth_link_google_confirm': {
+      'en': 'Link Google and continue',
+      'es': 'Vincular Google y continuar',
+      'de': 'Google verknüpfen und fortfahren',
+      'fr': 'Lier Google et continuer',
+      'ja': 'Googleを連携して続ける',
     },
 
     'auth_error_weak_password': {

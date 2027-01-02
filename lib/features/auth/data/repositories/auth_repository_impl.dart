@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:travl/features/auth/domain/entities/user_avatar.dart';
 
 import '../../domain/entities/user_entity.dart';
+import '../../domain/google_auth.dart';
 import '../../domain/nickname_store.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
@@ -24,8 +25,42 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<UserEntity> signInWithGoogle() async {
     try {
       return await _remoteDataSource.signInWithGoogle();
+    } on FirebaseAuthException {
+      rethrow;
+    } on GoogleSignInCancelledException {
+      rethrow;
+    } on GoogleRedirectStartedException {
+      rethrow;
+    } on AccountLinkRequiredException {
+      rethrow;
     } catch (e) {
       throw Exception('Google sign in failed: $e');
+    }
+  }
+
+  @override
+  Future<UserEntity?> completeGoogleRedirectSignIn() async {
+    try {
+      return await _remoteDataSource.completeGoogleRedirectSignIn();
+    } on FirebaseAuthException {
+      rethrow;
+    } on GoogleSignInCancelledException {
+      rethrow;
+    } on AccountLinkRequiredException {
+      rethrow;
+    } catch (e) {
+      throw Exception('Google redirect sign in failed: $e');
+    }
+  }
+
+  @override
+  Future<UserEntity> linkGoogleAccountWithPassword(String password) async {
+    try {
+      return await _remoteDataSource.linkGoogleAccountWithPassword(password);
+    } on FirebaseAuthException {
+      rethrow;
+    } catch (e) {
+      throw Exception('Google account link failed: $e');
     }
   }
 
